@@ -56,7 +56,7 @@ const UI = {
   stuck: T('Ha elakad', 'If you get stuck'),
   enlarge: T('Kép megnyitása teljes méretben', 'Open full-size image'),
   copyright: T('© 2026 Auris Dynamics Zrt. Minden jog fenntartva.', '© 2026 Auris Dynamics Zrt. All rights reserved.'),
-  footerMeta: T('Felhasználói kézikönyv 1.3 · Sajtófigyelés 0.19.1 · 2026. 11. 06.', 'User manual 1.1'),
+  footerMeta: T('Felhasználói kézikönyv 1.4 · Sajtófigyelés 0.20.0 · 2026. 11. 08.', 'User manual 1.1'),
 };
 
 const SHOT = 'Képernyőkép';
@@ -224,6 +224,27 @@ const SURFACES = {
           ['Mit jelent az „új forrás” jelölés?', 'A cikk próbaidőszakos forrásból származik. A forrás a Források oldalon véglegesíthető vagy szüneteltethető.'],
         ]),
         { type: 'next', text: 'A Mehet cikkek a Feltöltés a weboldalra kártyán vagy az óránkénti futással kerülnek a weboldalra.' },
+      ] },
+      { id: 'a-report', title: 'Havi riport', summary: 'Interaktív riport a hónapról, titkos linkkel, továbbküldhetően.', heading: 'Havi riport', blocks: [
+        { type: 'p', text: 'A Havi riport a hónap cikkeit, döntéseit és összefoglalóját egy látványos, görgethető oldalon mutatja: a hónap egy percben, összefoglaló, megoszlások, idővonal napról napra, és ami most döntésre vár. A riport titkos linkkel, belépés nélkül nyílik, ezért a cég vezetőinek is továbbküldhető. Megnyitáskor mindig a friss adatokból készül: ha közben döntés születik, a riport már azt mutatja.' },
+        who('Megnyitni és a linket kimásolni mindenki tudja, aki az ügyfelet látja. E-mailben küldeni és új linket kérni az ügyfél-adminisztrátor és az üzemeltető tud.'),
+        { type: 'h3', id: 'a-rep-open', text: 'Megnyitás és továbbküldés' },
+        { type: 'steps', items: [
+          { t: 'A menü Havi riport pontja.', d: 'A lap tetején a hónap választható. A Titkos link panelen látszik a riport címe.' },
+          { t: 'Megnyitás.', d: 'A Megnyitás új lapon gomb a riportot új lapon nyitja meg. A havi e-mailben is ott van a riport linkje.' },
+          { t: 'Továbbküldés.', d: 'A Link másolása gomb a vágólapra teszi a címet, ez bármilyen üzenetbe beilleszthető. A riport oldalán a Riport megosztása gomb iPaden és telefonon a rendszer megosztómenüjét nyitja meg (Üzenetek, Mail, AirDrop), máshol a linket másolja ki.' },
+          { t: 'Küldés e-mailben.', d: 'A Küldés e-mailben gomb ablakában a Címzett kötelező (több cím vesszővel), a Másolat és a Kísérőszöveg nem kötelező. A levélben a riport linkje és a vezetői összefoglaló bevezetője lesz. A küldés a Naplóba is bekerül (Havi riport elküldve).' },
+        ] },
+        { type: 'figure', label: SHOT, caption: 'Havi riport — titkos link, megnyitás, küldés és a riport kivonata', src: 'img/31.webp', w: 1200, h: 750 },
+        { type: 'h3', id: 'a-rep-link', text: 'A titkos link' },
+        { type: 'p', text: 'A link hosszú, kitalálhatatlan cím; aki megkapja, belépés nélkül megnézheti. A panel alján látszik, hányszor nyitották meg, és mikor utoljára. A riportban az „Erősen javasolt” és a „Javasolt” cikkek, valamint a Mehet vagy LinkedIn-poszt döntésű cikkek szerepelnek; a „Nem javasolt” cikkek kimaradnak.' },
+        { type: 'warning', text: 'Ha a link rossz kézbe került, az Új link gomb újat készít, és a régi azonnal megszűnik. Az új linket mindenkinek újra el kell küldeni, aki eddig használta.' },
+        stuck([
+          ['A riport megnyitásakor „Ez a riportlink nem érvényes” jelenik meg?', 'Közben új link készült, vagy a link hiányosan lett kimásolva. Az aktuális link a Havi riport oldalon látszik.'],
+          ['Nem látszik a Küldés e-mailben vagy az Új link gomb?', 'Ezek csak ügyfél-adminisztrátornak és az üzemeltetőnek jelennek meg. A megnyitás és a link másolása mindenkinek elérhető.'],
+          ['Üres a riportban a Fő téma?', 'A fő témát a vezetői összefoglaló készítése írja meg. A régebbi hónapoknál nincs; az összefoglaló újragenerálásával elkészül.'],
+        ]),
+        { type: 'next', text: 'A riport „Ami most Önre vár” részéből a Megnyitás az appban gomb a Havi cikkek oldalra visz, ahol a döntések meghozhatók.' },
       ] },
       { id: 'a-upload', title: 'Feltöltés a weboldalra', summary: 'Szövegek elkészítése, élesítés, Publikálva állapot, visszavonás.', heading: 'Feltöltés a weboldalra', blocks: [
         { type: 'p', text: 'A Havi cikkek oldal Feltöltés a weboldalra kártyája a Mehet cikkeket teszi ki a weboldalra magyar és angol ajánlóként, a forráscikkre mutató linkkel. A kártya fejléce mutatja, hány Mehet cikk vár feltöltésre (minden hónapból).' },
