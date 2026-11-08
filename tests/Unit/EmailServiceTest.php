@@ -72,6 +72,8 @@ final class EmailServiceTest extends DbTestCase
         $facts = json_decode($req['messages'][0]['content'], true);
         self::assertSame('https://app.test/index.php?p=cikkek&honap=2610', $facts['havi_cikkek_link']);
         self::assertSame(['Acrelec: Kiosk ordering'], $facts['új_forrásból']);
+        self::assertMatchesRegularExpression('#^https://app\.test/riport\.php\?t=[A-Za-z0-9_-]{43}$#', $facts['havi_riport_link'], 'a havi riport titkos linkje a levél adatai között');
+        self::assertStringContainsString($facts['havi_riport_link'], $this->svc->get($this->op(), '2610')['body'], 'ha a Claude kihagyja, a link akkor is bekerül a levélbe');
         self::assertStringContainsString('Balázs', $facts['megszólított'], 'a címzett neve a felhasználók közül');
         self::assertSame('claude-sonnet-5-5', $req['model']);
 
@@ -145,5 +147,11 @@ final class EmailServiceTest extends DbTestCase
         $this->users->setPasswordWithToken((string) $inv['token'], TokenService::INVITE, 'attila-jelszo-1');
         $this->expectException(AccessDenied::class);
         $this->svc->approveAndSend(Access::forUser($this->db, $inv['user_id'], null), '2610');
+    }
+
+    public function testMissingReportLinkGoesBeforeSignature(): void
+    {
+        $body = EmailService::withReportLink("Kedves Attila!\n\nElkészült a lista.\n\nÜdvözlettel: a csapat", 'https://app.test/riport.php?t=x');
+        self::assertSame("Kedves Attila!\n\nElkészült a lista.\n\nAz interaktív havi riport belépés nélkül is megnyitható, és továbbküldhető:\nhttps://app.test/riport.php?t=x\n\nÜdvözlettel: a csapat", $body);
     }
 }

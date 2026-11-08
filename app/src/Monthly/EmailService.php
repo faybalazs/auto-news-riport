@@ -133,6 +133,8 @@ final class EmailService
         $model = (string) ($this->db->value("SELECT value FROM client_settings WHERE client_id = ? AND name = 'modell_poszt'", [$cid]) ?: MonthlyService::DEFAULT_SUMMARY_MODEL);
         $label = self::monthLabel($month);
         $link = $this->baseUrl !== '' ? $this->baseUrl . 'index.php?p=cikkek&honap=' . $month : '';
+        // A havi riport titkos linkje (belépés nélkül nyílik, továbbküldhető); a futás itt hozza létre, ha még nincs.
+        $reportUrl = $dry ? '' : (new ReportLinks($this->db, $this->audit, $this->mailer, $this->baseUrl))->ensure($cid, $month, $userId)['url'];
         $recipientName = '';
         if (($first = Message::parseList($settings['to'])[0] ?? '') !== '') {
             $recipientName = (string) $this->db->value('SELECT name FROM users WHERE email = ?', [$first]);
@@ -144,6 +146,7 @@ final class EmailService
             'ügyfél' => $client['name'],
             'hónap' => $label,
             'havi_cikkek_link' => $link !== '' ? $link : '(nincs link; hagyd ki)',
+            'havi_riport_link' => $reportUrl !== '' ? $reportUrl : '(nincs link; hagyd ki)',
             'megszólított' => $recipientName !== '' ? $recipientName . ' (magyar névsorrend: a keresztnév az utolsó szó)' : '(ismeretlen; általános megszólítás)',
             'vezetői_összefoglaló' => $report ? array_filter(['sorok' => json_decode((string) $report['summary_rows'], true) ?: [], 'bevezető' => (string) $report['details'], 'csoportok' => Summarizer::cleanSections(json_decode((string) ($report['sections'] ?? ''), true))]) : null,
             'számok' => ['cikkek' => count($arts), 'javaslatok' => $by, 'források' => array_slice($src, 0, 8, true)],
@@ -152,12 +155,16 @@ final class EmailService
         ];
         $system = "Te a(z) {$client['name']} havi sajtófigyelő levelét írod az ügyfélnek, magyarul, sima szövegként (nem HTML, nem Markdown: csillag és kettőskereszt nincs).\n"
             . "Stílus és szerkezet:\n" . (($settings['style'] !== '' ? $settings['style'] : self::DEFAULT_STYLE)) . "\n"
-            . "Formai szabályok: a felsorolás sorai „- ” kezdetűek; a linket változatlanul, külön sorba írd; csak a kapott adatokból dolgozz, ne találj ki számot vagy eseményt.\n"
+            . "A havi_riport_link az interaktív havi riport (belépés nélkül megnyitható, továbbküldhető): egy rövid mondattal ajánld, a Havi cikkek link után.\n"
+            . "Formai szabályok: a felsorolás sorai „- ” kezdetűek; a linkeket változatlanul, külön sorba írd; csak a kapott adatokból dolgozz, ne találj ki számot vagy eseményt.\n"
             . 'subject: rövid tárgy, benne a hónap (pl. „Sajtófigyelés – 2026. október”). body: a teljes levél a megszólítástól az aláírásig.';
         $schema = ['type' => 'object', 'properties' => ['subject' => ['type' => 'string'], 'body' => ['type' => 'string']], 'required' => ['subject', 'body'], 'additionalProperties' => false];
         $res = $this->claude->json($model, $system, json_encode($facts, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT), $schema, 'medium', 4000);
         $subject = mb_substr(trim(str_replace(["\r", "\n"], ' ', (string) ($res['subject'] ?? ''))), 0, 255);
         $body = trim(str_replace("\r\n", "\n", (string) ($res['body'] ?? '')));
+        if ($reportUrl !== '' && $body !== '' && !str_contains($body, $reportUrl)) {
+            $body = self::withReportLink($body, $reportUrl);
+        }
         if ($subject === '' || $body === '') {
             throw new \Xperion\Claude\ClaudeException('A Claude üres levelet adott vissza. Próbálja újra.');
         }
@@ -284,6 +291,18 @@ final class EmailService
     }
 
     /** @return array<string,mixed>|null */
+    /** Ha a generált levélből kimaradt a riport linkje, az aláírás elé kerül. */
+    public static function withReportLink(string $body, string $url): string
+    {
+        $add = "Az interaktív havi riport belépés nélkül is megnyitható, és továbbküldhető:\n" . $url;
+        $parts = preg_split('/\n{2,}/', $body) ?: [$body];
+        if (count($parts) > 1) {
+            array_splice($parts, count($parts) - 1, 0, [$add]);
+            return implode("\n\n", $parts);
+        }
+        return $body . "\n\n" . $add;
+    }
+
     private function row(int $cid, string $month): ?array
     {
         $r = $this->db->one('SELECT e.month, e.subject, e.body, e.status, e.model, e.generated_at, e.edited_at, e.sent_at, e.sent_to, e.error, u.name AS edited_by_name
