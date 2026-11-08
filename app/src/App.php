@@ -204,6 +204,12 @@ final class App
         return new \Xperion\Mail\SmtpMailer($this->config->smtp());
     }
 
+    /** A havi riport titkos linkjei és e-mailes küldése. */
+    public function reportLinks(): \Xperion\Monthly\ReportLinks
+    {
+        return new \Xperion\Monthly\ReportLinks($this->db(), $this->audit(), $this->mailer(), $this->baseUrl());
+    }
+
     public function emails(): \Xperion\Monthly\EmailService
     {
         return new \Xperion\Monthly\EmailService($this->db(), $this->claude(), $this->mailer(), $this->audit(), $this->baseUrl());

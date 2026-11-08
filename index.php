@@ -173,6 +173,7 @@ if ($page === 'osszefoglalo') {
 $pages = [
     'attekintes' => ['Áttekintés', null],
     'cikkek' => ['Havi cikkek', null],
+    'riport' => ['Havi riport', null],
     'posztok' => ['LinkedIn-posztok', null],
     'poszt' => ['LinkedIn-poszt', null],
     'otletek' => ['Posztötletek', 'ideas'],
@@ -207,6 +208,17 @@ if ($perm !== null && !$access->can($perm)) {
         $ops = $access->can('ops');
         $data = ['runs' => $ops ? array_map(static fn ($e) => $e->toArray() + ['time_hu' => $e->timeHu()], $app->log()->recent(1000)) : [],
             'audit' => $ops ? $app->audit()->recent(null, 2000) : ($access->clientId() !== null ? $app->audit()->recent($access->clientId(), 2000) : []), 'all' => $ops];
+    } elseif ($page === 'riport') {
+        $months = $app->articles()->months($access);
+        $month = preg_match('/^\d{4}$/', (string) ($_GET['honap'] ?? '')) ? (string) $_GET['honap'] : ($months[0]['month'] ?? '');
+        if ($month !== '' && !in_array($month, array_column($months, 'month'), true)) {
+            $month = $months[0]['month'] ?? '';
+        }
+        $data = ['months' => $months, 'month' => $month];
+        if ($month !== '' && ($cl = $access->client()) !== null) {
+            $data['link'] = $app->reportLinks()->forAccess($access, $month);
+            $data['report'] = (new \Xperion\Monthly\MonthReport($app->db(), $app->baseUrl()))->build((int) $cl['id'], $month);
+        }
     } elseif ($page === 'cikkek') {
         $months = $app->articles()->months($access);
         $month = preg_match('/^\d{4}$/', (string) ($_GET['honap'] ?? '')) ? (string) $_GET['honap'] : ($months[0]['month'] ?? '');

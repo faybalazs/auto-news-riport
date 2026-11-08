@@ -358,6 +358,27 @@ $('#sumSend')?.addEventListener('click', async e => {
   try { const d = await api('osszefoglalokuldes', { month:b.dataset.month, to:fd.get('to'), cc:fd.get('cc'), note:fd.get('note') }); toast('Elküldve: ' + d.to.join(', ')); }
   catch(err){ toast(err.message, { type:'error' }); } finally { busy(b, false); }
 });
+/* Havi riport: hónapváltás, küldés e-mailben, új link (a régi megszűnik) */
+$('#rptMonth')?.addEventListener('change', e => { location.href = 'index.php?p=riport&honap=' + encodeURIComponent(e.target.value); });
+$('#rptSend')?.addEventListener('click', async e => {
+  const b = e.currentTarget;
+  const fd = await formBox({ title:'Havi riport küldése', confirm:'Küldés', html:`
+    <div class="field"><label for="rs-to">Címzett</label><input class="input" id="rs-to" name="to" type="text" inputmode="email" autocomplete="off" required placeholder="nev@ceg.hu (több cím vesszővel)"></div>
+    <div class="field"><label for="rs-cc">Másolat <span class="opt">(nem kötelező)</span></label><input class="input" id="rs-cc" name="cc" type="text" inputmode="email" autocomplete="off"></div>
+    <div class="field"><label for="rs-note">Kísérőszöveg <span class="opt">(nem kötelező)</span></label><textarea class="input" id="rs-note" name="note" rows="3" placeholder="pl. Kedves Kollégák! Küldöm a havi riportot."></textarea></div>
+    <p class="help">A levélben a riport linkje és a vezetői összefoglaló bevezetője lesz. A link belépés nélkül nyílik. Elküldés után nem vonható vissza; a Naplóban látszik.</p>` });
+  if (!fd) return;
+  busy(b, true);
+  try { const d = await api('riportkuldes', { month:b.dataset.month, to:fd.get('to'), cc:fd.get('cc'), note:fd.get('note') }); toast('Elküldve: ' + d.to.join(', ')); }
+  catch(err){ toast(err.message, { type:'error' }); } finally { busy(b, false); }
+});
+$('#rptRenew')?.addEventListener('click', async e => {
+  const b = e.currentTarget;
+  if (!await confirmBox({ title:'Új linket készít a riporthoz?', body:'A mostani link azonnal megszűnik: aki korábban megkapta, már nem nyithatja meg. Az új linket újra el kell küldeni.', confirm:'Új link készítése', cancel:'Mégse' })) return;
+  busy(b, true);
+  try { await api('riportlink', { month:b.dataset.month }); toast('Elkészült az új link; a régi megszűnt.'); setTimeout(() => location.reload(), 600); }
+  catch(err){ toast(err.message, { type:'error' }); busy(b, false); }
+});
 const sumHtml = sum => sum ? `${sum.details ? `<p class="sum-lead">${esc(sum.details)}</p>` : ''}${(sum.sections || []).length ? `<div class="sum-groups">${sum.sections.map(g => `<div class="sum-group"><h3>${SUM_IC[g.title] ? `<span class="ic-tile t-${SUM_IC[g.title][1]}" aria-hidden="true">${ic(SUM_IC[g.title][0],'icon')}</span>` : ''}${esc(g.title)}</h3><ul>${g.points.map(p => `<li>${esc(p)}</li>`).join('')}</ul></div>`).join('')}</div>` : ''}${(sum.rows || []).length ? `<dl class="kv">${sum.rows.map(x => `<div><dt>${esc(x.label)}</dt><dd>${esc(x.value)}</dd></div>`).join('')}</dl>` : ''}` : '';
 const recBadge = r => { const x = REC[r]; return x ? `<span class="badge ${x[0]}">${ic(x[1],'icon')}${esc(x[2])}</span>` : (r ? `<span class="badge b-neutral">${esc(r)}</span>` : '<span class="meta">–</span>'); };
 

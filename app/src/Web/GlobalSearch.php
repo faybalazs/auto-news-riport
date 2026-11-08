@@ -18,6 +18,7 @@ final class GlobalSearch
     private const PAGES = [
         ['Áttekintés', 'attekintes', null, 'kezdőlap teendők összefoglaló'],
         ['Havi cikkek', 'cikkek', null, 'döntés mehet feltöltés publikálva'],
+        ['Havi riport', 'riport', null, 'riport link megosztás interaktív küldés'],
         ['LinkedIn-posztok', 'posztok', null, 'poszt jóváhagyás'],
         ['Posztötletek', 'otletek', 'ideas', 'ötlet új ötlet'],
         ['Posztszabályok', 'szabalyok', 'rules', 'szabály hangnem'],

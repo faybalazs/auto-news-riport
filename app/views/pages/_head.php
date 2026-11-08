@@ -1,7 +1,7 @@
 <?php /** Oldalfejléc: cím, leírás, jobbra műveletek. @var string $title @var string $sub @var string $actions */ ?>
 <?php
 // Felirat a cím fölött (v2 oldalfej): ügyfél / terület
-$eyeArea = ['attekintes' => 'Áttekintés', 'cikkek' => 'Havi munka', 'posztok' => 'Havi munka', 'poszt' => 'Havi munka', 'otletek' => 'Havi munka', 'otlet' => 'Havi munka', 'szabalyok' => 'Havi munka',
+$eyeArea = ['attekintes' => 'Áttekintés', 'cikkek' => 'Havi munka', 'riport' => 'Havi munka', 'posztok' => 'Havi munka', 'poszt' => 'Havi munka', 'otletek' => 'Havi munka', 'otlet' => 'Havi munka', 'szabalyok' => 'Havi munka',
     'forrasok' => 'Adminisztráció', 'felhasznalok' => 'Adminisztráció', 'ugyfelek' => 'Adminisztráció', 'vezerlo' => 'Adminisztráció', 'naplo' => 'Adminisztráció', 'profil' => 'Fiók'][$page ?? ''] ?? 'Sajtófigyelés';
 $eyeClient = (string) ($access->client()['name'] ?? 'Auris');
 ?>

@@ -5,6 +5,8 @@ A felület és a dokumentáció egységes szóhasználata (0.13.3). A Google She
 | Kifejezés | Jelentés | Használat |
 |---|---|---|
 | Havi lista | egy hónap begyűjtött, értékelt cikkei a Havi cikkek oldalon | |
+| Havi riport | a hónap interaktív, görgethető összefoglaló oldala (cikkek, döntések, összefoglaló, teendők); titkos linkkel, belépés nélkül nyílik, mindig friss | nem azonos a vezetői összefoglalóval (az a riport egyik része) és a havi e-maillel (abban a riport linkje van) |
+| Titkos link | hosszú, kitalálhatatlan cím, amely belépés nélkül nyit meg egy oldalt (itt: a havi riportot); „Új link” után a régi megszűnik | nem jelszó, és nem a meghívó- vagy jelszólink |
 | Javaslat | a Claude értékelése: `Erősen javasolt` / `Javasolt` / `Nem javasolt` / `Nem javasolt (már fent)` | a rendszer javaslata, **nem azonos a döntéssel** |
 | Ügyfél döntése | `Mehet` / `LinkedIn poszt` / `Nem kell` (vagy nincs döntés) | pontosan ezekkel az értékekkel |
 | Mehet | a cikk feltöltendő a weboldalra, magyarul és angolul | a Mehet önmagában még nem Publikálva |

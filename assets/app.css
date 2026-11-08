@@ -1828,3 +1828,20 @@ td .dec-cell, td .dec-cell .select { min-width: 0; }
   .sidebar .nav-group-title::after { content: ''; position: absolute; left: 11px; right: 11px; top: 6px; border-top: 1px solid rgb(255 255 255 / .14); }
 }
 
+/* ---- X.17 Havi riport (0.20.0) ---- */
+.report-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(280px, 1fr); gap: 13px; align-items: start; }
+.report-body { display: grid; gap: 14px; padding: 4px 17px 17px; }
+.report-body .copy-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-subtle); }
+.report-body .copy-row span { font-size: var(--fs-2xs); font-weight: 700; color: var(--text-2); }
+.report-body .copy-row code { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--text); }
+.report-body .acts-row { align-items: center; }
+.report-stat { display: flex; gap: 6px; align-items: flex-start; margin: 0; }
+.report-stat .icon { flex: none; width: 15px; height: 15px; margin-top: 2px; }
+.report-link .panel-head .icon-tile { flex: none; }
+.report-kv { margin: 0; padding: 0 17px; }
+.report-kv div { border-bottom: 1px solid var(--border); }
+.report-kv div:last-child { border-bottom: 0; }
+.report-note { margin: 0; padding: 10px 17px 16px; }
+@media (max-width: 1100px) { .report-grid { grid-template-columns: 1fr; } }
+@media (max-width: 560px) { .report-body .copy-row { grid-template-columns: minmax(0, 1fr); } .report-body .copy-row .btn { justify-self: start; } }
+
