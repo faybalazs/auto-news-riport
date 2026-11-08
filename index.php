@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 /**
  * Az alkalmazás belépési pontja (oldalak). Útvonal: index.php?p=<oldal>.
- * Belépés nélkül: belepes, beallitas (első indítás), meghivo, jelszo.
+ * Belépés nélkül: belepes, beallitas (első indítás), meghivo, jelszo, riport (titkos linkkel).
  */
 
 use Xperion\Auth\Access;
@@ -30,6 +30,10 @@ try {
 } catch (\Throwable $e) {
     error_log('Xperion adatbázis: ' . $e->getMessage());
     $view->render('auth/adatbazis', ['title' => 'Adatbázis beállítása', 'error' => 'Az adatbázis nem érhető el. Ellenőrizze a config.php „db” részét (gépnév, adatbázisnév, felhasználó, jelszó).'], 'auth/layout');
+}
+// ---- Havi riport: nyilvános oldal titkos linkkel, belépés nélkül -----------------------
+if ($page === 'riport' && isset($_GET['t'])) {
+    \Xperion\Web\ReportPage::render($app, (string) $_GET['t']);
 }
 Session::start();
 $auth = $app->authenticator();

@@ -113,7 +113,7 @@ final class MonthReportTest extends DbTestCase
     public function testLinkLifecycleAndClientIsolation(): void
     {
         $l1 = $this->links->forAccess($this->as($this->reader), '2610');
-        self::assertMatchesRegularExpression('#^https://app\.test/riport\.php\?t=[A-Za-z0-9_-]{43}$#', $l1['url']);
+        self::assertMatchesRegularExpression('#^https://app\.test/index\.php\?p=riport&t=[A-Za-z0-9_-]{43}$#', $l1['url']);
         self::assertSame($l1['token'], $this->links->forAccess($this->as($this->op), '2610')['token'], 'hónaponként egy link');
         self::assertNotSame($l1['token'], $this->links->ensure($this->m, '2610')['token'], 'ügyfelenként külön link');
 

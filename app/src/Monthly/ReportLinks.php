@@ -13,7 +13,7 @@ use Xperion\Web\View;
 
 /**
  * A havi riport titkos linkje: ügyfelenként és hónaponként egy érvényes, kitalálhatatlan link (256 bites véletlen kulcs).
- * Belépés nélkül nyílik (riport.php?t=…), és tovább lehet küldeni; „Új link” után a régi azonnal megszűnik.
+ * Belépés nélkül nyílik (index.php?p=riport&t=…), és tovább lehet küldeni; „Új link” után a régi azonnal megszűnik.
  * Megnyitni mindenki tudja, aki az ügyfelet látja; új linket kérni és e-mailben küldeni a „decide” jog kell (ügyfél-adminisztrátor, üzemeltető).
  */
 final class ReportLinks
@@ -54,7 +54,7 @@ final class ReportLinks
     }
 
     /**
-     * A titkos link feloldása megnyitáskor (riport.php). Érvénytelen, visszavont vagy rossz alakú kulcsra null.
+     * A titkos link feloldása megnyitáskor (index.php?p=riport&t=…). Érvénytelen, visszavont vagy rossz alakú kulcsra null.
      *
      * @return array{client_id:int, month:string}|null
      */
@@ -121,7 +121,7 @@ final class ReportLinks
         return [
             'month' => (string) $row['month'],
             'token' => (string) $row['token'],
-            'url' => $this->baseUrl !== '' ? $this->baseUrl . 'riport.php?t=' . $row['token'] : '',
+            'url' => $this->baseUrl !== '' ? $this->baseUrl . 'index.php?p=riport&t=' . $row['token'] : '',
             'created_at' => (string) $row['created_at'],
             'open_count' => (int) $row['open_count'],
             'last_opened_at' => (string) ($row['last_opened_at'] ?? ''),
