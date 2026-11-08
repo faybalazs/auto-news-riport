@@ -177,7 +177,6 @@ if ($page === 'osszefoglalo') {
 $pages = [
     'attekintes' => ['Áttekintés', null],
     'cikkek' => ['Havi cikkek', null],
-    'riport' => ['Havi riport', null],
     'posztok' => ['LinkedIn-posztok', null],
     'poszt' => ['LinkedIn-poszt', null],
     'otletek' => ['Posztötletek', 'ideas'],
@@ -190,6 +189,9 @@ $pages = [
     'forrasok' => ['Források és kulcsszavak', 'sources'],
     'profil' => ['Profil', null],
 ];
+if ($page === 'riport') {
+    Http::redirect('index.php?p=cikkek'); // a Havi riport menüpont megszűnt (0.20.1): a link a Havi cikkek oldalon van
+}
 if (!isset($pages[$page])) {
     $page = 'attekintes';
 }
@@ -212,21 +214,13 @@ if ($perm !== null && !$access->can($perm)) {
         $ops = $access->can('ops');
         $data = ['runs' => $ops ? array_map(static fn ($e) => $e->toArray() + ['time_hu' => $e->timeHu()], $app->log()->recent(1000)) : [],
             'audit' => $ops ? $app->audit()->recent(null, 2000) : ($access->clientId() !== null ? $app->audit()->recent($access->clientId(), 2000) : []), 'all' => $ops];
-    } elseif ($page === 'riport') {
-        $months = $app->articles()->months($access);
-        $month = preg_match('/^\d{4}$/', (string) ($_GET['honap'] ?? '')) ? (string) $_GET['honap'] : ($months[0]['month'] ?? '');
-        if ($month !== '' && !in_array($month, array_column($months, 'month'), true)) {
-            $month = $months[0]['month'] ?? '';
-        }
-        $data = ['months' => $months, 'month' => $month];
-        if ($month !== '' && ($cl = $access->client()) !== null) {
-            $data['link'] = $app->reportLinks()->forAccess($access, $month);
-            $data['report'] = (new \Xperion\Monthly\MonthReport($app->db(), $app->baseUrl()))->build((int) $cl['id'], $month);
-        }
     } elseif ($page === 'cikkek') {
         $months = $app->articles()->months($access);
         $month = preg_match('/^\d{4}$/', (string) ($_GET['honap'] ?? '')) ? (string) $_GET['honap'] : ($months[0]['month'] ?? '');
         $data = ['months' => $months, 'month' => $month, 'articles' => $month !== '' ? $app->articles()->list($access, $month) : [], 'report' => $month !== '' ? $app->articles()->report($access, $month) : null];
+        if ($month !== '' && $access->clientId() !== null) {
+            $data['reportLink'] = $app->reportLinks()->forAccess($access, $month);
+        }
         if ($access->can('upload') && ($cl = $access->client()) !== null) {
             $data['upWait'] = (int) $app->db()->value("SELECT COUNT(*) FROM articles WHERE client_id = ? AND decision = 'mehet' AND uploaded = 0", [$cl['id']]);
             $data['wpReady'] = $app->config->wordpressSite((string) $cl['website']) !== null;

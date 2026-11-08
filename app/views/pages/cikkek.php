@@ -51,6 +51,7 @@ $hasUp = isset($data['upWait']);
   </section>
   <?php endif; ?>
 </div>
+<?php if (isset($data['reportLink'])): $rlink = $data['reportLink']; $monthLabel = $label($month); require __DIR__ . '/_riportlink.php'; endif; ?>
 <div id="sumWrap" hidden><?php $monthLabel = $label($month); require __DIR__ . '/_osszefoglalo.php'; ?></div>
 <?php if ($hasUp): ?>
 <section class="panel up-result" id="upOut" hidden aria-label="A feltöltés eredménye">

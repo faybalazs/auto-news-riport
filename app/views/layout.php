@@ -71,7 +71,6 @@ $mono = static fn (string $name): string => mb_strtoupper(mb_substr(trim($name),
       <?= $nav('attekintes', 'home', 'Áttekintés') ?>
       <div class="nav-group-title">Havi munka</div>
       <?= $nav('cikkek', 'list', 'Havi cikkek') ?>
-      <?= $nav('riport', 'chart', 'Havi riport') ?>
       <?= $nav('posztok', 'linkedin', 'LinkedIn-posztok') ?>
       <?= $nav('otletek', 'bulb', 'Posztötletek', 'ideas') ?>
       <?= $nav('szabalyok', 'bookmark', 'Posztszabályok', 'rules') ?>

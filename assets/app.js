@@ -358,8 +358,7 @@ $('#sumSend')?.addEventListener('click', async e => {
   try { const d = await api('osszefoglalokuldes', { month:b.dataset.month, to:fd.get('to'), cc:fd.get('cc'), note:fd.get('note') }); toast('Elküldve: ' + d.to.join(', ')); }
   catch(err){ toast(err.message, { type:'error' }); } finally { busy(b, false); }
 });
-/* Havi riport: hónapváltás, küldés e-mailben, új link (a régi megszűnik) */
-$('#rptMonth')?.addEventListener('change', e => { location.href = 'index.php?p=riport&honap=' + encodeURIComponent(e.target.value); });
+/* Havi riport (Havi cikkek oldal): küldés e-mailben, új link (a régi megszűnik) */
 $('#rptSend')?.addEventListener('click', async e => {
   const b = e.currentTarget;
   const fd = await formBox({ title:'Havi riport küldése', confirm:'Küldés', html:`
