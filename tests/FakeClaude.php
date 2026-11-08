@@ -69,7 +69,7 @@ final class FakeClaude implements HttpClient
             $text = json_encode(['hu' => ['title' => 'HU: ' . ($m[1] ?? ''), 'summary' => 'Magyar ajánló.'], 'en' => ['title' => 'EN: ' . ($m[1] ?? ''), 'summary' => 'English teaser.']], JSON_UNESCAPED_UNICODE);
         } elseif (isset($props['sections'])) {
             $this->lastSummaryInput = (string) $b['messages'][0]['content'];
-            $text = json_encode(['lead' => 'Októberben a várakozás mérése volt a fő téma.', 'sections' => [
+            $text = json_encode(['topic' => 'várakozásmérés, önkiszolgálás', 'lead' => 'Októberben a várakozás mérése volt a fő téma.', 'sections' => [
                 ['title' => 'Trendek', 'points' => ['A bankok mérik a várakozást.', '']],
                 ['title' => 'Újdonságok', 'points' => ['A Qmatic új szolgáltatást vezetett be.']],
                 ['title' => 'Kitalált csoport', 'points' => ['Nem jelenhet meg.']],

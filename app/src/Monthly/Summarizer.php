@@ -29,11 +29,12 @@ final class Summarizer
 
     /**
      * @param list<array<string,mixed>> $items értékelt cikkek (source, title, desc vagy description, recommendation, date / published_on, decision)
-     * @return array{rows: list<array{label:string,value:string}>, details:string, sections: list<array{title:string, points: list<string>}>}
+     * @return array{rows: list<array{label:string,value:string}>, details:string, topic:string, sections: list<array{title:string, points: list<string>}>}
      */
     public function summarize(string $clientName, string $monthLabel, array $items, string $model): array
     {
         $system = "Te a(z) {$clientName} havi sajtófigyelésének vezetői összefoglalóját írod, magyarul, a cég vezetőinek.\n"
+            . "- topic: a hónap fő témája 2–5 szóban, kisbetűvel, vesszővel elválasztva, pl. „várakozásmérés, önkiszolgálás”. Csak a cikkekből.\n"
             . "- lead: 1–2 mondat a hónap fő témájáról. Ne írj cikkszámot, forrásonkénti darabszámot vagy javaslat-statisztikát (pl. „21 cikk”, „14 a Vemco blogján”, „28 nem javasolt”): azt a felület külön mutatja.\n"
             . "- sections: ezek a csoportok, ebben a sorrendben, de csak az, amelyhez van valódi tartalom: „Újdonságok” (új termék, szolgáltatás, bejelentés, partnerség, kinevezés), „Tények, számok” (felmérés, kutatás, mért eredmény, konkrét számmal), „Trendek” (több cikkben visszatérő irány). Csoportonként 1–3 pont, pontonként egy mondat, legfeljebb kb. 35 szó.\n"
             . "- Minden pont konkrét: nevezd meg a forrást vagy a szereplőt, pl. „A Deloitte ünnepi kiskereskedelmi felmérése szerint …”, „A Qmatic … szolgáltatást vett fel a kínálatába”. Ne általánosíts („több cikk foglalkozik …”), ha egy konkrét állítás is megfogalmazható.\n"
@@ -53,17 +54,18 @@ final class Summarizer
         $schema = [
             'type' => 'object',
             'properties' => [
+                'topic' => $str,
                 'lead' => $str,
                 'sections' => ['type' => 'array', 'items' => ['type' => 'object', 'additionalProperties' => false, 'required' => ['title', 'points'], 'properties' => [
                     'title' => ['type' => 'string', 'enum' => self::SECTIONS],
                     'points' => ['type' => 'array', 'items' => $str],
                 ]]],
             ],
-            'required' => ['lead', 'sections'],
+            'required' => ['topic', 'lead', 'sections'],
             'additionalProperties' => false,
         ];
         $res = $this->claude->json($model, $system, "Hónap: {$monthLabel}\nA hónap értékelt cikkei:\n" . json_encode(array_values($list), JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT), $schema, 'medium');
-        return ['rows' => [], 'details' => trim((string) ($res['lead'] ?? '')), 'sections' => self::cleanSections($res['sections'] ?? [])];
+        return ['rows' => [], 'details' => trim((string) ($res['lead'] ?? '')), 'topic' => mb_substr(trim((string) ($res['topic'] ?? '')), 0, 255), 'sections' => self::cleanSections($res['sections'] ?? [])];
     }
 
     /**

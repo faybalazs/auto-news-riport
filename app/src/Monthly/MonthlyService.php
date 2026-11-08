@@ -129,7 +129,7 @@ final class MonthlyService
                         mb_substr((string) $it['url'], 0, 1000), Url::hash((string) $it['url']), $it['recommendation'], $it['reason'], $evalModel, (int) ($it['new_source'] ?? 0), $now, $now,
                     ]);
                 }
-                $this->db->insert('month_reports', ['client_id' => $clientId, 'month' => $month, 'summary_rows' => json_encode($summary['rows'], JSON_UNESCAPED_UNICODE), 'details' => $summary['details'], 'sections' => json_encode($summary['sections'] ?? [], JSON_UNESCAPED_UNICODE), 'stats' => json_encode($stats), 'model' => $evalModel, 'created_at' => $now]);
+                $this->db->insert('month_reports', ['client_id' => $clientId, 'month' => $month, 'summary_rows' => json_encode($summary['rows'], JSON_UNESCAPED_UNICODE), 'details' => $summary['details'], 'topic' => (string) ($summary['topic'] ?? ''), 'sections' => json_encode($summary['sections'] ?? [], JSON_UNESCAPED_UNICODE), 'stats' => json_encode($stats), 'model' => $evalModel, 'created_at' => $now]);
             });
         });
         if ($this->afterSave !== null) {
@@ -176,9 +176,9 @@ final class MonthlyService
         $now = Database::now();
         $sections = json_encode($summary['sections'], JSON_UNESCAPED_UNICODE);
         if ((int) $this->db->value('SELECT COUNT(*) FROM month_reports WHERE client_id = ? AND month = ?', [$cid, $month]) > 0) {
-            $this->db->run('UPDATE month_reports SET summary_rows = ?, details = ?, sections = ?, model = ?, updated_at = ? WHERE client_id = ? AND month = ?', ['[]', $summary['details'], $sections, $model, $now, $cid, $month]);
+            $this->db->run('UPDATE month_reports SET summary_rows = ?, details = ?, topic = ?, sections = ?, model = ?, updated_at = ? WHERE client_id = ? AND month = ?', ['[]', $summary['details'], $summary['topic'], $sections, $model, $now, $cid, $month]);
         } else {
-            $this->db->insert('month_reports', ['client_id' => $cid, 'month' => $month, 'summary_rows' => '[]', 'details' => $summary['details'], 'sections' => $sections, 'stats' => json_encode(['items' => count($items)]), 'model' => $model, 'created_at' => $now, 'updated_at' => $now]);
+            $this->db->insert('month_reports', ['client_id' => $cid, 'month' => $month, 'summary_rows' => '[]', 'details' => $summary['details'], 'topic' => $summary['topic'], 'sections' => $sections, 'stats' => json_encode(['items' => count($items)]), 'model' => $model, 'created_at' => $now, 'updated_at' => $now]);
         }
         $this->audit->add($cid, $a->userId(), 'Vezetői összefoglaló újragenerálva', $month . ' · ' . $model);
         return (new ArticleService($this->db, $this->audit))->report($a, $month) ?? [];
