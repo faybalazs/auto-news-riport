@@ -1,6 +1,6 @@
 # Projektállapot
 
-- **Frissítve:** 2026-11-05 (kiadás: 0.19.2)
+- **Frissítve:** 2026-11-08 (kiadás: 0.20.0)
 - **Forrás:** felhasználói közlés (claude.ai chat), a jóváhagyott specifikáció ([product.md](product.md)) és a repó kódja.
 
 ## Cél
@@ -30,6 +30,7 @@ Az eddig kézzel, chatben végzett havi sajtófigyelés és LinkedIn-posztkész�
 | Új-forrás-figyelő (Források → Javasolt források): Claude-webkeresés, próbagyűjtés, javaslatlista jóváhagyással, beállítható darabszám | megvalósított (0.17.0); PHPUnit helyettesített Claude-dal, böngésző mintajavaslatokkal; valódi webkereséssel nem ellenőrzött | felhasználói kérés (javaslatlista jóváhagyással) |
 | (i) súgók a gombok alatti magyarázó szövegek helyett; rövid teendőcsempe-fejlécek, kék linkek | megvalósított (0.14.0); böngésző és a sablon felületellenőrzője | felhasználói kérés |
 | Megújult megjelenés (v2, Figma Make): minden oldal, sötét téma, kompakt mód; globális kereső; értesítés-csengő (a napló legfrissebb bejegyzései) | megvalósított (0.19.0, javítások és csengő: 0.19.1); ellenőrzött böngészőben (Figma-összevetés, felületellenőrző, kontrasztmérés) és PHPUnit-tal; élesben telepítve, a felhasználó: „megy” (2026-11-05); a sötét mód és az iPad még nem átnézett | felhasználói kérés, decisions 2026-11-05 |
+| Havi riport: interaktív riportoldal titkos linkkel (belépés nélkül, mindig friss, továbbküldhető), Havi riport menüpont (megnyitás, linkmásolás, küldés e-mailben, új link), riportlink a havi e-mailben, „Fő téma” a vezetői összefoglalóban | megvalósított (0.20.0); ellenőrzött PHPUnit-tal és böngészőben (helyi tesztoldal, belépés nélkül, telefon, sötét mód); valódi Claude-dal, SMTP-vel és élesben nem ellenőrzött | felhasználói kérés (design: `docs/terv/riport-sablon-eredeti.html`), decisions 2026-11-08 |
 | Futások állapota a Vezérlőpulton (mi fut, mióta, melyik lépés; mentett eredmények); érthető hibaüzenet szerverhibánál is | megvalósított (0.10.3, 0.10.10); ellenőrzött PHPUnit-tal és böngészőből szimulált futással és hibákkal | – |
 
 ## Meglévő, repón kívüli elemek
@@ -54,6 +55,9 @@ Az eddig kézzel, chatben végzett havi sajtófigyelés és LinkedIn-posztkész�
 - A felület forrásai a `tools/felulet/` mappában vannak; az `assets/app.*` generált fájl, kézi szerkesztése a következő építéskor elveszik.
 - A v2 réteg (`app-v2.css`) a régi stílusok fölött van: ahol a Figma egy tulajdonságot nem állít, a régi érték átszivárog (pl. keret, árnyék). Új elemnél mindkét témában nézd meg.
 
+- A havi riport titkos linkje belépés nélkül nyit meg ügyféladatot (cikkek, döntések, összefoglaló): aki megkapja, továbbadhatja. Rossz kézbe került linknél az **Új link** gomb azonnal érvényteleníti. A linkhez a config.php `app_url` beállítása kell (cron-futásnál ebből készül a cím).
+- A riport betűkészletei a Google Fonts-ról töltődnek (mint az appé); a riportoldal saját, szigorú CSP-vel fut.
+
 ## Blokkolók
 - A forráscikkek képeinek átvétele (képjog): Attilával tisztázandó (az átadócsomag nyitott kockázata).
 
@@ -62,6 +66,6 @@ Az eddig kézzel, chatben végzett havi sajtófigyelés és LinkedIn-posztkész�
 - Frissített ütemterv: [roadmap.md](roadmap.md).
 
 ## Következő lépések
-1. Felhasználó: a 0.19.2 telepítése, majd iPaden a belépés, a profilmenü és a bal oldali menü megnézése; a sötét mód átnézése; a csengő és a kereső kipróbálása valódi adatokon.
-2. Éles próbák: a 2610/14 cikk újbóli feltöltése (kiemeltkép-javítás); több cikkből készült poszt utasítással; a vezetői összefoglaló PDF-je és küldése; **Új források keresése** 3-as darabszámmal.
-3. Az első havi e-mail az ügyfélnek (jóváhagyás után); utána a pull request összevonása a fő ágba és az Actions-telepítés első futása.
+1. Felhasználó: a 0.20.0 telepítése, majd **Havi riport** menü → Megnyitás új lapon (iPaden is), a Megosztás gomb és a Küldés e-mailben kipróbálása egy saját címre.
+2. A következő havi futás után: a havi e-mailben a riport linkje, és a vezetői összefoglaló „Fő téma” mezője (régebbi hónapnál az összefoglaló újragenerálásával is elkészül).
+3. Éles próbák (korábbról): a 2610/14 cikk újbóli feltöltése; több cikkből készült poszt; **Új források keresése**; az első havi e-mail az ügyfélnek (jóváhagyás után), utána a pull request összevonása és az Actions-telepítés első futása.

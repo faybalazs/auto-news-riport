@@ -30,7 +30,7 @@ PHP-alkalmazás saját felülettel és MySQL-adatbázissal (több ügyfélre): h
 
 ## Commitok (ebből készül a release notes és a kézikönyv-frissítés)
 - **Egy változás = egy commit.** Több funkciót vagy javítást ne vonj össze egy commitba.
-- **Cím:** `Típus(Terület): mit lát a felhasználó` magyarul, egy sorban. Típus: `Új`, `Változás`, `Javítás` (az ügyfél is látja) vagy `Belső` (refaktor, teszt, dokumentáció, eszköz, telepítés; a release notes-ba nem kerül). Terület: a menüpont neve (Áttekintés, Havi cikkek, Posztok, Posztötletek, Posztszabályok, Források, Felhasználók, Ügyfelek, Vezérlőpult, Napló, Profil, Belépés, Kézikönyv, Rendszer).
+- **Cím:** `Típus(Terület): mit lát a felhasználó` magyarul, egy sorban. Típus: `Új`, `Változás`, `Javítás` (az ügyfél is látja) vagy `Belső` (refaktor, teszt, dokumentáció, eszköz, telepítés; a release notes-ba nem kerül). Terület: a menüpont neve (Áttekintés, Havi cikkek, Havi riport, Posztok, Posztötletek, Posztszabályok, Források, Felhasználók, Ügyfelek, Vezérlőpult, Napló, Profil, Belépés, Kézikönyv, Rendszer).
   Példa: `Új(Posztok): lapozó a posztlistán, oldalanként 12 poszt`
 - **Törzs:** 1–3 mondat, mit és miért; utána a záró sorok (a `Co-Authored-By` elé):
   - `Kiadasi-jegyzet:` egy mondat az ügyfél felhasználóinak, egyszerű nyelven (a `Belső` típusnál elhagyható).

@@ -18,6 +18,7 @@ Frissítve: 2026-11-05 (0.19.1); a saját felületre és adatbázisra váltás 2
 | 10 | Napló, ügyfelek oldal | megvalósított, nem ellenőrzött | felhasználói műveletek naplója, új ügyfél beállítási lépései |
 | 11 | Ügyféloldali bővítések (0.10–0.13) | megvalósított; részben élesben kipróbált | futásállapot, SMTP- és WordPress-diagnosztika; feltöltés a Havi cikkekről az ügyfélnek is, Publikálva állapot, visszavonás, törlés; tagolt vezetői összefoglaló újragenerálással; lábléc; felhasználói kézikönyv a menüből |
 | 12 | Megújult felület (v2) | megvalósított (0.19.0–0.19.1), élesben telepítve | Figma Make terv pixelpontosan, sötét téma, kompakt mód, globális kereső, értesítés-csengő, kézikönyv 1.3 |
+| 13 | Havi riport | megvalósított (0.20.0), élesben nem ellenőrzött | interaktív riportoldal titkos linkkel, megosztás, küldés e-mailben, link a havi e-mailben |
 | – | E-mailes válaszok feldolgozása | később | az eredeti 3. ütem; a saját felület miatt valószínűleg nem kell |
 | – | Automatikus LinkedIn-közzététel | most nem cél | LinkedIn API-jóváhagyás kell |
 
