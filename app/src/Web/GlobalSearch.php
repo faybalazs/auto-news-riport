@@ -65,7 +65,7 @@ final class GlobalSearch
             [$cid, $like, $like, $like]);
         if ($rows) {
             $out[] = ['group' => 'Cikkek', 'items' => array_map(static fn ($r) => ['title' => (string) $r['title'],
-                'sub' => $r['source_name'] . ' · ' . View::monthHu(new \DateTimeImmutable(sprintf('20%s-%s-01', substr((string) $r['month'], 0, 2), substr((string) $r['month'], 2, 2)))),
+                'sub' => $r['source_name'] . ' · ' . \Xperion\Monthly\Period::label((string) $r['month']),
                 'href' => 'index.php?p=cikkek&honap=' . rawurlencode((string) $r['month']) . '&q=' . rawurlencode((string) $r['title'])], $rows)];
         }
         $rows = $this->db->all('SELECT code, topic, opening FROM posts WHERE client_id = ? AND (code LIKE ? OR topic LIKE ? OR opening LIKE ? OR context LIKE ?) ORDER BY code DESC LIMIT ' . self::PER_GROUP,

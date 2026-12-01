@@ -129,6 +129,22 @@ try {
             @set_time_limit(1200);
             return $app->monthly()->runForAccess($access, $str('month'), !empty($in['dry']))->toArray() + ['time_hu' => date('Y. m. d. H:i')];
         })(),
+        'utemezes' => ['schedule' => $app->schedule()->save($access, $str('type'), (int) ($in['day'] ?? 0)) + ['text' => \Xperion\Monthly\Schedule::text($str('type'), (int) ($in['day'] ?? 0))]],
+        'idoszakfutas' => (function () use ($app, $access) {
+            // Kézi lekérés az Áttekintés oldalról: a legutóbbi lezárt, még fel nem dolgozott időszak (ügyféladmin, üzemeltető).
+            $access->require('decide');
+            $cid = $access->clientId() ?? throw new \InvalidArgumentException('Nincs kiválasztott ügyfél.');
+            $now = new \DateTimeImmutable('now');
+            $key = $app->schedule()->pending($cid, $now);
+            if ($key === null) {
+                $d = $app->schedule()->describe($cid, $now);
+                throw new \InvalidArgumentException('Nincs feldolgozatlan lezárt időszak: az utolsó (' . $d['last_label'] . ') már elkészült. A következő: ' . $d['next_period_label'] . ', ' . $d['next_hu'] . '.');
+            }
+            session_write_close();
+            ignore_user_abort(true);
+            @set_time_limit(1200);
+            return $app->monthly()->runForAccess($access, $key, false, 'decide')->toArray() + ['period' => $key, 'period_label' => \Xperion\Monthly\Period::label($key)];
+        })(),
         'dontes' => (function () use ($app, $access, $in) {
             $n = $app->articles()->decide($access, array_values(array_filter((array) ($in['changes'] ?? []), 'is_array')));
             return ['ok' => true, 'changed' => $n];

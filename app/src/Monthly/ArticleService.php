@@ -23,15 +23,19 @@ final class ArticleService
         if ($cid === null) {
             return [];
         }
-        return array_map(static fn ($r) => ['month' => (string) $r['month'], 'total' => (int) $r['total'], 'open' => (int) $r['open']], $this->db->all(
+        $rows = array_map(static fn ($r) => ['month' => (string) $r['month'], 'total' => (int) $r['total'], 'open' => (int) $r['open']], $this->db->all(
             "SELECT month, COUNT(*) AS total, SUM(decision = '' AND uploaded = 0 AND recommendation NOT LIKE 'Nem javasolt%') AS open FROM articles WHERE client_id = ? GROUP BY month ORDER BY month DESC", [$cid]));
+        // a havi és a heti kulcs szövegként nem rendezhető együtt: időrendben, legújabb elöl
+        $order = array_flip(Period::sortDesc(array_column($rows, 'month')));
+        usort($rows, static fn ($a, $b) => $order[$a['month']] <=> $order[$b['month']]);
+        return $rows;
     }
 
     /** @return list<array<string,mixed>> */
     public function list(Access $a, string $month): array
     {
         $cid = $a->clientId();
-        if ($cid === null || !preg_match('/^\d{4}$/', $month)) {
+        if ($cid === null || !Period::valid($month)) {
             return [];
         }
         return array_map(static function ($r) {

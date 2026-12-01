@@ -20,21 +20,24 @@ $pending = $app->migrator()->pending();
   <div class="run-status-list" id="rsList"></div>
 </section>
 <?php
+// Az utolsó hat lezárt időszak, az ügyfél időzítése szerint (hónapok vagy hetek)
 $months = [];
-for ($i = 1; $i <= 6; $i++) {
-    $d = new DateTimeImmutable("first day of -$i month");
-    $months[$d->format('ym')] = \Xperion\Web\View::monthHu($d);
+$sch = $access->clientId() !== null ? $app->schedule()->get($access->clientId()) : ['type' => 'havi', 'day' => 1];
+$pk = \Xperion\Monthly\Period::lastClosed(new DateTimeImmutable('now'), $sch['type']);
+for ($i = 0; $i < 6; $i++) {
+    $months[$pk] = \Xperion\Monthly\Period::label($pk);
+    $pk = \Xperion\Monthly\Period::previous($pk);
 }
 ?>
 <div class="control-grid">
 <div class="control-main">
 <section class="panel task-panel" aria-labelledby="h-collect">
   <div class="panel-head">
-    <div><span class="kicker">HAVI FELADAT</span><h2 id="h-collect">Havi futás és cikkgyűjtés</h2><p><?= $e($access->client()['name'] ?? 'Nincs kiválasztott ügyfél') ?> · a cron minden hónap 1-jén élesben futtatja az Aktív ügyfelekre</p></div>
+    <div><span class="kicker">HAVI FELADAT</span><h2 id="h-collect">Havi futás és cikkgyűjtés</h2><p><?= $e($access->client()['name'] ?? 'Nincs kiválasztott ügyfél') ?> · <?= $e(\Xperion\Monthly\Schedule::text($sch['type'], $sch['day'])) ?> (Aktív ügyfélnél, az óránkénti cronnal)</p></div>
     <span class="icon-tile blue" aria-hidden="true"><?= $ic('play', 'icon') ?></span>
   </div>
   <div class="task-body">
-    <div class="field"><label for="colMonth">Hónap</label><select class="select" id="colMonth"><?php foreach ($months as $k => $l): ?><option value="<?= $e($k) ?>"><?= $e($l) ?></option><?php endforeach; ?></select></div>
+    <div class="field"><label for="colMonth">Időszak</label><select class="select" id="colMonth"><?php foreach ($months as $k => $l): ?><option value="<?= $e($k) ?>"><?= $e($l) ?></option><?php endforeach; ?></select></div>
     <div class="acts-row">
       <button class="btn btn-secondary" type="button" id="colRun"<?= $access->client() ? '' : ' disabled title="Nincs kiválasztott ügyfél"' ?>><?= $ic('search') ?>Csak gyűjtés</button>
       <button class="btn btn-secondary" type="button" id="monDry"<?= $access->client() ? '' : ' disabled title="Nincs kiválasztott ügyfél"' ?>><?= $ic('flask') ?>Havi futás szárazon</button>

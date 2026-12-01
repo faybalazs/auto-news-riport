@@ -444,7 +444,7 @@ final class UploadService
         $today = (new \DateTimeImmutable('now', new \DateTimeZone('Europe/Budapest')))->format('Y-m-d');
         $d = (string) ($row['published_on'] ?? '');
         if ($d === '' || $d > $today) {
-            $last = (new \DateTimeImmutable(sprintf('20%s-%s-01', substr((string) $row['month'], 0, 2), substr((string) $row['month'], 2, 2))))->modify('last day of this month')->format('Y-m-d');
+            $last = \Xperion\Monthly\Period::range((string) $row['month'])[1];
             return min($last, $today);
         }
         return $d;

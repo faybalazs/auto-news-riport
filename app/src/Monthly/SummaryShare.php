@@ -24,9 +24,7 @@ final class SummaryShare
     public function data(Access $a, string $month): array
     {
         $client = $a->client() ?? throw new \InvalidArgumentException('Nincs kiválasztott ügyfél.');
-        if (!preg_match('/^\d{4}$/', $month)) {
-            throw new \InvalidArgumentException('Érvénytelen hónap.');
-        }
+        Period::check($month);
         $report = $this->articles->report($a, $month) ?? throw new \InvalidArgumentException('Ehhez a hónaphoz nincs vezetői összefoglaló.');
         return ['client' => (string) $client['name'], 'month' => $month, 'label' => self::label($month), 'report' => $report];
     }
@@ -95,6 +93,6 @@ final class SummaryShare
 
     private static function label(string $month): string
     {
-        return View::monthHu(new \DateTimeImmutable(sprintf('20%s-%s-01', substr($month, 0, 2), substr($month, 2, 2))));
+        return Period::label($month);
     }
 }

@@ -4,7 +4,7 @@ use Xperion\Monthly\OverviewService;
 use Xperion\Web\View;
 
 $client = $access->client();
-$label = static fn (string $m): string => View::monthHu(new DateTimeImmutable(sprintf('20%s-%s-01', substr($m, 0, 2), substr($m, 2, 2))));
+$label = static fn (string $m): string => \Xperion\Monthly\Period::label($m);
 $months = $data['months'] ?? [];
 $month = $data['month'] ?? '';
 $s = $data['stats'] ?? null;
@@ -43,7 +43,7 @@ if (($t['uploadErr'] ?? 0) > 0) {
     $todos[] = ['warn', 'alert', 'Feltöltési hiba', $t['uploadErr'], 'Mehet jelölésű cikk', 'Nem került fel a weboldalra. Az okot a Havi cikkek oldalon látja.', 'index.php?p=cikkek', 'Havi cikkek'];
 }
 if (($t['missingRun'] ?? '') !== '') {
-    $todos[] = ['info', 'play', 'A havi futás még nem készült el', null, $e($label($t['missingRun'])), 'A cron minden hónap 1-jén futtatja, vagy indítsa a Vezérlőpultról.', 'index.php?p=vezerlo', 'Vezérlőpult'];
+    $todos[] = ['info', 'play', 'Az időszak gyűjtése még nem készült el', null, $e($label($t['missingRun'])), 'Az időzítés szerint magától elindul, vagy kérje le most a Cikkgyűjtés kártyán.', '#collectCard', 'Cikkgyűjtés'];
 }
 if ($client && $access->can('users') && ($t['members'] ?? 0) === 0) {
     $todos[] = ['info', 'users', 'Hívja meg az ügyfél felhasználóit', null, 'Felhasználók', 'Ügyfél-adminisztrátor, tartalomkezelő. A meghívó link kimásolható.', 'index.php?p=felhasznalok', 'Felhasználók'];
@@ -56,7 +56,9 @@ if (!$todos) {
 }
 
 /* KPI-k: címke → érték → változás az előző hónaphoz → az utolsó öt hónap oszlopai → időszak */
-$kpis = [['n', 'Cikkek a hónapban', 'list', 'blue'], ['strong', 'Erősen javasolt', 'check', 'green'], ['mehet', 'Mehet (feltöltésre)', 'upload', 'amber'], ['li', 'LinkedIn poszt jelölés', 'linkedin', 'violet']];
+$wk = $month !== '' && \Xperion\Monthly\Period::isWeek($month);
+$prevTxt = $wk ? 'az előző héthez' : 'az előző hónaphoz';
+$kpis = [['n', $wk ? 'Cikkek a héten' : 'Cikkek a hónapban', 'list', 'blue'], ['strong', 'Erősen javasolt', 'check', 'green'], ['mehet', 'Mehet (feltöltésre)', 'upload', 'amber'], ['li', 'LinkedIn poszt jelölés', 'linkedin', 'violet']];
 
 require __DIR__ . '/_head.php';
 ?>
@@ -75,6 +77,8 @@ require __DIR__ . '/_head.php';
   </div>
 </section>
 
+<?php if (isset($data['schedule'])): $sch = $data['schedule']; require __DIR__ . '/_gyujtes.php'; endif; ?>
+
 <?php if (!$months): ?>
 <section class="panel sum-panel" aria-labelledby="w-sum">
   <div class="panel-head"><div><span class="kicker">VEZETŐI ÖSSZEFOGLALÓ</span><h2 id="w-sum">A hónap összefoglalója</h2><p>A havi futás készíti</p></div></div>
@@ -83,17 +87,17 @@ require __DIR__ . '/_head.php';
 <?php else: ?>
 <?php $monthLabel = $label($month); require __DIR__ . '/_osszefoglalo.php'; ?>
 
-<section class="kpis" aria-label="A hónap számai">
+<section class="kpis" aria-label="<?= $wk ? 'A hét számai' : 'A hónap számai' ?>">
   <?php foreach ($kpis as [$k, $kl, $kic, $kc]):
       $c = (int) ($s[$k] ?? 0);
       $p = $prev === null ? null : (int) ($prev[$k] ?? 0);
       if ($p === null) {
           $delta = '<span class="delta flat">Nincs összehasonlító adat</span>';
       } elseif ($c === $p) {
-          $delta = '<span class="delta flat">= <small>változatlan az előző hónaphoz</small></span>';
+          $delta = '<span class="delta flat">= <small>változatlan ' . $prevTxt . '</small></span>';
       } else {
           $up = $c > $p;
-          $delta = '<span class="delta' . ($up ? '' : ' down') . '">' . ($up ? '↗ +' : '↘ −') . abs($c - $p) . ' db <small>az előző hónaphoz</small></span>';
+          $delta = '<span class="delta' . ($up ? '' : ' down') . '">' . ($up ? '↗ +' : '↘ −') . abs($c - $p) . ' db <small>' . $prevTxt . '</small></span>';
       }
       $ser = array_slice(array_values($data['series'][$k] ?? []), -5);
       $ser = array_merge(array_fill(0, 5 - count($ser), 0), $ser);
@@ -102,7 +106,7 @@ require __DIR__ . '/_head.php';
     <div class="kpi-top"><span><?= $e($kl) ?></span><span class="icon-tile <?= $kc ?>" aria-hidden="true"><?= $ic($kic, 'icon') ?></span></div>
     <strong><?= $c ?></strong>
     <?= $delta ?>
-    <div class="sparkline" role="img" aria-label="Az utolsó öt hónap: <?= $e(implode(', ', $ser)) ?>"><?php foreach ($ser as $v): ?><i style="height:<?= max(8, (int) round($v / $smax * 100)) ?>%"></i><?php endforeach; ?></div>
+    <div class="sparkline" role="img" aria-label="<?= $wk ? 'Az utolsó öt hét' : 'Az utolsó öt hónap' ?>: <?= $e(implode(', ', $ser)) ?>"><?php foreach ($ser as $v): ?><i style="height:<?= max(8, (int) round($v / $smax * 100)) ?>%"></i><?php endforeach; ?></div>
     <small><?= $e($label($month)) ?></small>
   </div>
   <?php endforeach; ?>
@@ -140,7 +144,7 @@ require __DIR__ . '/_head.php';
       </ul>
     </div>
     <?php else: ?>
-    <div class="empty-state"><h3>Nincs cikk ebben a hónapban</h3></div>
+    <div class="empty-state"><h3>Nincs cikk ebben az időszakban</h3></div>
     <?php endif; ?>
   </section>
 
@@ -159,7 +163,7 @@ require __DIR__ . '/_head.php';
       <tbody><?php foreach ($src as $r): ?><tr><td><?= $e($r['name']) ?></td><td><?= $r['n'] ?> db</td><td><?= $tot ? round($r['n'] / $tot * 100) : 0 ?>%</td></tr><?php endforeach; ?></tbody></table>
     </div>
     <?php else: ?>
-    <div class="empty-state"><h3>Nincs cikk ebben a hónapban</h3></div>
+    <div class="empty-state"><h3>Nincs cikk ebben az időszakban</h3></div>
     <?php endif; ?>
   </section>
 </div>

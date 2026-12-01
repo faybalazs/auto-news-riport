@@ -2,16 +2,16 @@
 /** @var \Xperion\Auth\Access $access @var array $data */
 $months = $data['months'] ?? [];
 $month = $data['month'] ?? '';
-$label = static fn (string $m): string => \Xperion\Web\View::monthHu(new DateTimeImmutable(sprintf('20%s-%s-01', substr($m, 0, 2), substr($m, 2, 2))));
+$label = static fn (string $m): string => \Xperion\Monthly\Period::label($m);
 $sub = $access->can('decide')
     ? 'Jelölje meg, melyik cikk kerüljön fel a weboldalra (Mehet), melyikből készüljön LinkedIn-poszt, és melyik nem kell. A Mehet cikkeket a következő óránkénti futás tölti fel, magyarul és angolul.'
-    : 'A hónap cikkei és a döntések. A cikkekről az ügyfél-adminisztrátor dönt.';
+    : 'Az időszak cikkei és a döntések. A cikkekről az ügyfél-adminisztrátor dönt.';
 $actions = $months ? '<label class="sr-only" for="monthSel">Hónap</label><select class="select month-select" id="monthSel">' . implode('', array_map(static fn ($m) => '<option value="' . $e($m['month']) . '"' . ($m['month'] === $month ? ' selected' : '') . '>' . $e($label($m['month'])) . ($m['open'] ? ' · ' . $m['open'] . ' döntésre vár' : '') . '</option>', $months)) . '</select>' : '';
 require __DIR__ . '/_head.php';
 $rep = $data['report'] ?? null;
 ?>
 <?php if (!$months): ?>
-<section class="card widget"><div class="empty-state"><b>Még nincs havi lista</b><span>Az első havi futás (minden hónap 1-jén, vagy a Vezérlőpultról kézzel) után itt jelennek meg a hónap cikkei a javaslatokkal. A Google Sheetből átvett korábbi hónapok is itt látszanak.</span></div></section>
+<section class="card widget"><div class="empty-state"><b>Még nincs havi lista</b><span>Az első gyűjtés (az időzítés szerint, vagy kézzel az Áttekintés oldal Cikkgyűjtés kártyáján) után itt jelennek meg a hónap cikkei a javaslatokkal. A Google Sheetből átvett korábbi hónapok is itt látszanak.</span></div></section>
 <?php else: ?>
 <?php
 $lead = '';
@@ -32,7 +32,7 @@ $hasUp = isset($data['upWait']);
     <span class="icon-tile violet" aria-hidden="true"><?= $ic('sparkle', 'icon') ?></span>
     <div>
       <span class="kicker">VEZETŐI ÖSSZEFOGLALÓ</span>
-      <h3 id="w-sumc"><?= $rep ? $e($lead !== '' ? $lead : 'A hónap összefoglalója elkészült.') : 'Ehhez a hónaphoz még nincs összefoglaló.' ?></h3>
+      <h3 id="w-sumc"><?= $rep ? $e($lead !== '' ? $lead : 'Az összefoglaló elkészült.') : 'Ehhez az időszakhoz még nincs összefoglaló.' ?></h3>
       <p><?= $rep ? $e(\Xperion\Web\View::dateHu($repWhen)) . ' · AI által generált' : $e($label($month)) ?></p>
     </div>
     <button class="btn btn-secondary sm" type="button" id="sumToggle" aria-expanded="false" aria-controls="sumWrap"><?= $rep ? 'Megnyitás' : 'Részletek' ?></button>

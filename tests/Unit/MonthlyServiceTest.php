@@ -115,6 +115,16 @@ final class MonthlyServiceTest extends DbTestCase
         self::assertSame(0, (int) $this->db->value('SELECT COUNT(*) FROM articles WHERE client_id = ?', [$this->other]));
     }
 
+    public function testWeeklyPeriodCollectsOnlyThatWeek(): void
+    {
+        // 2026. 41. hét: okt. 5–11.; a forrásokban okt. 2., 10. és 15. cikk van → csak a 10-i kerül be
+        $r = $this->svc->runForAccess($this->op(), '26W41', false, 'decide');
+        self::assertTrue($r->ok, $r->summary());
+        self::assertSame(['Company plans IPO'], array_column($this->db->all("SELECT title FROM articles WHERE client_id = ? AND month = '26W41'", [$this->x]), 'title'));
+        self::assertSame(1, (int) $this->db->value("SELECT COUNT(*) FROM month_reports WHERE client_id = ? AND month = '26W41'", [$this->x]));
+        self::assertSame([[$this->x, '26W41']], $this->hookCalls, 'a levél a heti időszakra készül');
+    }
+
     public function testEmailHookRunsOnlyAfterLiveSave(): void
     {
         $dry = $this->svc->runForAccess($this->op(), '2610', true);

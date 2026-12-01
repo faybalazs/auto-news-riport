@@ -274,20 +274,10 @@ final class App
         }
         $this->runner = new Runner(
             [new MonthlyTask(function (\Xperion\Task\TaskContext $ctx, string $month): void {
-                $clients = $this->db()->all("SELECT id, name, status FROM clients WHERE status <> 'szunetel' ORDER BY name");
-                foreach ($clients as $c) {
-                    $ctx->info('— ' . $c['name'] . ' —');
-                    if ($c['status'] !== 'aktiv') {
-                        $ctx->info('„Beállítás alatt” állapotú ügyfél: kimarad (az Ügyfelek oldalon állítsa Aktívra).');
-                        continue;
-                    }
-                    try {
-                        $this->monthly()->run((int) $c['id'], $month, $ctx);
-                    } catch (\Throwable $e) {
-                        $ctx->error($c['name'] . ': ' . $e->getMessage()); // egy ügyfél hibája nem állítja meg a többit
-                    }
-                }
+                // A havi cron (minden hónap 1-jén) is az ügyfelek időzítése szerint dolgozik (havonta vagy hetente, melyik napon).
+                $this->runScheduled($ctx, 99);
             }), new HourlyTask(function (\Xperion\Task\TaskContext $ctx): void {
+                $this->runScheduled($ctx, 1);
                 $this->uploads()->runAll($ctx);
                 $this->posts()->runPending($ctx);
                 if (!$ctx->dry) {
@@ -304,6 +294,49 @@ final class App
         );
         $this->runner->onFailure = fn (\Xperion\Task\RunResult $r, string $trigger) => $this->notifyFailure($r, $trigger);
         return $this->runner;
+    }
+
+    /**
+     * Időzített cikkgyűjtés: minden aktív ügyfélnél, amelynek az időzítése szerint esedékes a legutóbbi lezárt időszak
+     * (Monthly\Schedule). Egy óránkénti futás legfeljebb $max ügyfelet dolgoz fel (a gyűjtés és az értékelés percekig tart);
+     * a többi a következő órában jön. Szárazfuttatásnál csak jelzi, mi lenne esedékes (Claude-költség nélkül).
+     */
+    public function runScheduled(\Xperion\Task\TaskContext $ctx, int $max): void
+    {
+        $schedule = $this->schedule();
+        $done = 0;
+        foreach ($this->db()->all("SELECT id, name, status FROM clients WHERE status <> 'szunetel' ORDER BY name") as $c) {
+            $key = $schedule->due((int) $c['id'], $ctx->now);
+            if ($key === null) {
+                continue;
+            }
+            $label = \Xperion\Monthly\Period::label($key);
+            if ($c['status'] !== 'aktiv') {
+                $ctx->info($c['name'] . ': ' . $label . ' esedékes, de az ügyfél „Beállítás alatt” állapotú, ezért kimarad (az Ügyfelek oldalon állítsa Aktívra).');
+                continue;
+            }
+            if ($done >= $max) {
+                $ctx->info($c['name'] . ': ' . $label . ' a következő futásban következik.');
+                continue;
+            }
+            $done++;
+            if ($ctx->dry) {
+                $ctx->info($c['name'] . ': időzített gyűjtés esedékes (' . $label . '); szárazfuttatásban nem indul el.');
+                continue;
+            }
+            $ctx->info('— ' . $c['name'] . ': időzített gyűjtés, ' . $label . ' —');
+            try {
+                $this->monthly()->run((int) $c['id'], $key, $ctx);
+                $this->audit()->add((int) $c['id'], null, 'Időzített gyűjtés', $label);
+            } catch (\Throwable $e) {
+                $ctx->error($c['name'] . ': ' . $e->getMessage()); // egy ügyfél hibája nem állítja meg a többit
+            }
+        }
+    }
+
+    public function schedule(): \Xperion\Monthly\Schedule
+    {
+        return new \Xperion\Monthly\Schedule($this->db(), $this->audit());
     }
 
     /**

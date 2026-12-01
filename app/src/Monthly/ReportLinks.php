@@ -98,13 +98,14 @@ final class ReportLinks
             throw new \InvalidArgumentException('Az alkalmazás webcíme nem ismert (config.php: app_url), ezért a linket nem lehet elküldeni.');
         }
         $label = self::label($month);
+        $span = Period::span($month);
         $lead = trim((string) $this->db->value('SELECT details FROM month_reports WHERE client_id = ? AND month = ?', [$client['id'], $month]));
         $note = trim(mb_substr($note, 0, 4000));
         $body = ($note !== '' ? $note . "\n\n" : '')
-            . "A(z) {$client['name']} {$label}i sajtófigyelésének interaktív riportja:\n{$link['url']}\n\n"
+            . "A(z) {$client['name']} sajtófigyelésének interaktív riportja ({$label}).\nIdőszak: {$span}\n{$link['url']}\n\n"
             . ($lead !== '' ? $lead . "\n\n" : '')
             . "A link belépés nélkül nyílik, és mindig a friss adatokat mutatja.\n";
-        $subject = "Havi riport – {$client['name']}, {$label}";
+        $subject = (Period::isWeek($month) ? 'Heti' : 'Havi') . " riport – {$client['name']}, " . Period::shortLabel($month);
         $this->mailer->send(new Message($toList, $subject, $body, TextToHtml::convert($body), $ccList));
         $this->audit->add((int) $client['id'], $a->userId(), 'Havi riport elküldve', $month . ' → ' . implode(', ', [...$toList, ...$ccList]));
         return [...$toList, ...$ccList];
@@ -135,14 +136,12 @@ final class ReportLinks
 
     private static function checkMonth(string $month): void
     {
-        if (!preg_match('/^\d{2}(0[1-9]|1[0-2])$/', $month)) {
-            throw new \InvalidArgumentException('Érvénytelen hónap.');
-        }
+        Period::check($month);
     }
 
     /** „2026. október” */
     public static function label(string $month): string
     {
-        return View::monthHu(new \DateTimeImmutable(sprintf('20%s-%s-01', substr($month, 0, 2), substr($month, 2, 2))));
+        return Period::label($month);
     }
 }

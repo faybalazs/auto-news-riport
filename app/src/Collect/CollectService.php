@@ -32,11 +32,8 @@ final class CollectService
     /** @return array{0:string,1:string} [első nap, utolsó nap] Y-m-d */
     public static function monthRange(string $key): array
     {
-        if (!preg_match('/^(\d{2})(0[1-9]|1[0-2])$/', $key, $m)) {
-            throw new \InvalidArgumentException('Érvénytelen hónap: ' . $key);
-        }
-        $first = new \DateTimeImmutable(sprintf('20%s-%s-01', $m[1], $m[2]));
-        return [$first->format('Y-m-d'), $first->modify('last day of this month')->format('Y-m-d')];
+        // havi (YYMM) vagy heti (YYWww) időszak; lásd Monthly\Period
+        return \Xperion\Monthly\Period::range($key);
     }
 
     /** Kézi futtatás a felületről (üzemeltető, az aktuális ügyfélre). */

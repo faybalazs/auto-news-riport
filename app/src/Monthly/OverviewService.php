@@ -47,8 +47,7 @@ final class OverviewService
         foreach ($this->db->all('SELECT month FROM month_reports WHERE client_id = ?', [$cid]) as $r) {
             $months[] = (string) $r['month'];
         }
-        $months = array_values(array_unique(array_map('strval', $months)));
-        rsort($months, SORT_STRING);
+        $months = Period::sortDesc(array_values(array_unique(array_map('strval', $months))));
         $out['months'] = $months;
         if (!$months) {
             return $out;
@@ -57,12 +56,15 @@ final class OverviewService
         $empty = array_fill_keys(['n', 'strong', 'up', 'mehet', 'li', 'nem', 'open', 'notrec'], 0);
         $out['month'] = $month;
         $out['stats'] = $byMonth[$month] ?? $empty;
-        $prev = self::shift($month, -1);
+        $prev = Period::previous($month);
         $out['prev'] = $byMonth[$prev] ?? null;
-        // Trend: az utolsó hat naptári hónap, amelyikben van adat (a választott hónappal bezárólag).
+        // Trend: az utolsó hat időszak (azonos típusú: hónap vagy hét), amelyikben van adat, a választottal bezárólag.
         $series = [];
-        for ($i = 5; $i >= 0; $i--) {
-            $m = self::shift($month, -$i);
+        $chain = [$month];
+        for ($i = 1; $i <= 5; $i++) {
+            array_unshift($chain, Period::previous($chain[0]));
+        }
+        foreach ($chain as $m) {
             if (isset($byMonth[$m])) {
                 foreach ($byMonth[$m] as $k => $v) {
                     $series[$k][] = $v;
@@ -90,7 +92,9 @@ final class OverviewService
         }
         $t['members'] = (int) $this->db->value('SELECT COUNT(*) FROM memberships WHERE client_id = ?', [$cid]);
         if ($a->can('decide')) {
-            $open = $this->db->all("SELECT month, COUNT(*) AS n FROM articles WHERE client_id = ? AND decision = '' AND uploaded = 0 AND recommendation NOT LIKE 'Nem javasolt%' GROUP BY month ORDER BY month DESC", [$cid]);
+            $open = $this->db->all("SELECT month, COUNT(*) AS n FROM articles WHERE client_id = ? AND decision = '' AND uploaded = 0 AND recommendation NOT LIKE 'Nem javasolt%' GROUP BY month", [$cid]);
+            $order = array_flip(Period::sortDesc(array_column($open, 'month')));
+            usort($open, static fn ($x, $y) => $order[$x['month']] <=> $order[$y['month']]);
             // a csempén a legutóbbi hónap száma áll (a felirat is azt a hónapot nevezi meg); a korábbi hónapok külön
             $t['decide'] = (int) ($open[0]['n'] ?? 0);
             $t['decideMonth'] = (string) ($open[0]['month'] ?? '');
@@ -112,8 +116,9 @@ final class OverviewService
             $t['postsDraft'] = $posts($this->db, 'tervezet');
             $t['mail'] = array_map(static fn ($r) => ['month' => (string) $r['month'], 'subject' => (string) $r['subject'], 'error' => $r['status'] === 'hiba'],
                 $this->db->all("SELECT month, subject, status FROM month_emails WHERE client_id = ? AND status IN ('jovahagyasra_var','hiba') ORDER BY month DESC", [$cid]));
-            // Az előző naptári hónap havi futása (csak aktív ügyfélnél, ha még nincs listája).
-            $prev = (new \DateTimeImmutable('first day of previous month', new \DateTimeZone('Europe/Budapest')))->format('ym');
+            // A legutóbbi lezárt időszak (az ügyfél időzítése szerint hónap vagy hét) futása, ha még nincs listája; csak aktív ügyfélnél.
+            $type = (string) ($this->db->value("SELECT value FROM client_settings WHERE client_id = ? AND name = 'utemezes'", [$cid]) ?: 'havi');
+            $prev = Period::lastClosed(new \DateTimeImmutable('now', new \DateTimeZone('Europe/Budapest')), $type === 'heti' ? 'heti' : 'havi');
             $client = $a->client();
             if (($client['status'] ?? '') === 'aktiv'
                 && (int) $this->db->value('SELECT COUNT(*) FROM month_reports WHERE client_id = ? AND month = ?', [$cid, $prev]) === 0
@@ -125,12 +130,5 @@ final class OverviewService
             $t['ideas'] = (int) $this->db->value("SELECT COUNT(*) FROM post_ideas WHERE client_id = ? AND status = 'uj'", [$cid]);
         }
         return $t;
-    }
-
-    /** „yymm” hónap eltolása. */
-    public static function shift(string $ym, int $by): string
-    {
-        $d = new \DateTimeImmutable(sprintf('20%s-%s-01', substr($ym, 0, 2), substr($ym, 2, 2)));
-        return $d->modify(($by >= 0 ? '+' : '') . $by . ' month')->format('ym');
     }
 }

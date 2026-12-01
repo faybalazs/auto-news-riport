@@ -106,9 +106,10 @@ final class OverviewServiceTest extends DbTestCase
         self::assertSame(1, $t['members']);
     }
 
-    public function testShift(): void
+    public function testPreviousAndNextPeriod(): void
     {
-        self::assertSame('2512', OverviewService::shift('2601', -1));
-        self::assertSame('2601', OverviewService::shift('2512', 1));
+        self::assertSame('2512', \Xperion\Monthly\Period::previous('2601'));
+        self::assertSame('2601', \Xperion\Monthly\Period::next('2512'));
+        self::assertSame('25W52', \Xperion\Monthly\Period::previous('26W01'));
     }
 }

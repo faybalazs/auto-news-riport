@@ -10,12 +10,12 @@ $when = $rep ? ($rep['updated_at'] !== '' ? $rep['updated_at'] : $rep['created_a
 ?>
 <section class="panel sum-panel" aria-labelledby="w-sum" id="sumCard">
   <div class="panel-head">
-    <div><span class="kicker">VEZETŐI ÖSSZEFOGLALÓ</span><h2 id="w-sum">A hónap összefoglalója</h2><p><?= $e($monthLabel) ?><?= $when !== '' ? ' · ' . $e(\Xperion\Web\View::dateHu($when)) . ($rep['updated_at'] !== '' ? ' (újragenerálva)' : '') : '' ?></p></div>
+    <div><span class="kicker">VEZETŐI ÖSSZEFOGLALÓ</span><h2 id="w-sum"><?= \Xperion\Monthly\Period::isWeek($month) ? 'A hét összefoglalója' : 'A hónap összefoglalója' ?></h2><p><?= $e($monthLabel) ?><?= $when !== '' ? ' · ' . $e(\Xperion\Web\View::dateHu($when)) . ($rep['updated_at'] !== '' ? ' (újragenerálva)' : '') : '' ?></p></div>
     <div class="head-actions">
       <?php if ($rep): ?><span class="badge b-ai"><?= $ic('sparkle', 'icon') ?>AI által generált</span><?php endif; ?>
       <?php if ($rep): ?><a class="btn btn-ghost sm" href="index.php?p=osszefoglalo&amp;honap=<?= $e($month) ?>" target="_blank" rel="noopener" title="Nyomtatható nézet új ablakban; onnan menthető PDF-be"><?= $ic('download') ?>PDF</a><?php endif; ?>
       <?php if ($rep && $canRegen): ?><button class="btn btn-ghost sm" type="button" id="sumSend" data-month="<?= $e($month) ?>"><?= $ic('send') ?>Küldés</button><?php endif; ?>
-      <?php if ($canRegen): ?><?= $tip('t-sumregen', 'újragenerálás', 'A Claude a hónap cikkeiből és a mostani döntésekből írja meg: rövid bevezető, majd Újdonságok, Tények, számok és Trendek, konkrét forrásokkal. A mostani szöveg felülíródik. Néhány cent, 20–40 másodperc.') ?><button class="btn btn-secondary sm" type="button" id="sumRegen" data-month="<?= $e($month) ?>"><?= $ic('refresh') ?><?= $rep ? 'Újragenerálás' : 'Összefoglaló készítése' ?></button><?php endif; ?>
+      <?php if ($canRegen): ?><?= $tip('t-sumregen', 'újragenerálás', 'A Claude az időszak cikkeiből és a mostani döntésekből írja meg: rövid bevezető, majd Újdonságok, Tények, számok és Trendek, konkrét forrásokkal. A mostani szöveg felülíródik. Néhány cent, 20–40 másodperc.') ?><button class="btn btn-secondary sm" type="button" id="sumRegen" data-month="<?= $e($month) ?>"><?= $ic('refresh') ?><?= $rep ? 'Újragenerálás' : 'Összefoglaló készítése' ?></button><?php endif; ?>
     </div>
   </div>
   <?php if ($rep && !empty($rep['sections'])): ?>
@@ -31,6 +31,6 @@ $when = $rep ? ($rep['updated_at'] !== '' ? $rep['updated_at'] : $rep['created_a
   <?php if ($rep['summary_rows']): ?><dl class="kv"><?php foreach ($rep['summary_rows'] as $sumRow): ?><div><dt><?= $e($sumRow['label'] ?? '') ?></dt><dd><?= $e($sumRow['value'] ?? '') ?></dd></div><?php endforeach; ?></dl><?php endif; ?>
   <?php if (!empty($rep['details'])): ?><div class="sum-text"><h3>Részletek</h3><p><?= $e($rep['details']) ?></p></div><?php endif; ?>
   <?php else: ?>
-  <div class="empty-state"><b>Ehhez a hónaphoz nincs összefoglaló</b><span><?= $canRegen ? 'Az Összefoglaló készítése gombbal a hónap cikkeiből elkészíthető (néhány cent).' : 'A Google Sheetből átvett hónapokhoz nem készült; az új hónapokét a havi futás írja.' ?></span></div>
+  <div class="empty-state"><b>Ehhez az időszakhoz nincs összefoglaló</b><span><?= $canRegen ? 'Az Összefoglaló készítése gombbal az időszak cikkeiből elkészíthető (néhány cent).' : 'A Google Sheetből átvett hónapokhoz nem készült; az új hónapokét a havi futás írja.' ?></span></div>
   <?php endif; ?>
 </section>

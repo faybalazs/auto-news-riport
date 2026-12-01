@@ -37,12 +37,13 @@ final class MonthlyService
     ) {
     }
 
-    /** Kézi futtatás a felületről (üzemeltető, az aktuális ügyfélre). */
-    public function runForAccess(Access $a, string $month, bool $dry): RunResult
+    /** Kézi futtatás a felületről az aktuális ügyfélre: a Vezérlőpultról (üzemeltető) vagy az Áttekintésről („decide”: ügyféladmin is). */
+    public function runForAccess(Access $a, string $month, bool $dry, string $perm = 'ops'): RunResult
     {
-        $a->require('ops');
+        $a->require($perm);
+        Period::check($month);
         $client = $a->client();
-        $label = 'Havi futás: ' . ($client['name'] ?? '–') . ' (' . $month . ')';
+        $label = 'Gyűjtés: ' . ($client['name'] ?? '–') . ' (' . Period::shortLabel($month) . ')';
         $start = hrtime(true);
         $now = new \DateTimeImmutable('now');
         $ctx = new TaskContext($dry, $now, static fn () => throw new \LogicException('nincs Sheets'));
@@ -65,7 +66,7 @@ final class MonthlyService
         $this->log->append(new LogEntry($now, 'havi', $label, $dry, 'admin', $result->ok, $result->summary(), $result->durationMs));
         $this->log->saveResult($result->toArray(), $a->userId(), $client === null ? null : (int) $client['id']);
         if (!$dry && $client !== null) {
-            $this->audit->add((int) $client['id'], $a->userId(), $result->ok ? 'Havi futás' : 'Havi futás sikertelen', $month . ' · ' . $result->summary());
+            $this->audit->add((int) $client['id'], $a->userId(), $result->ok ? 'Havi futás' : 'Havi futás sikertelen', Period::label($month) . ' · ' . $result->summary());
         }
         return $result;
     }
@@ -80,7 +81,7 @@ final class MonthlyService
         // Meglévőnek számít a hónap, ha van összefoglalója, vagy már vannak cikkei (pl. a Sheetből átvett hónap).
         if ($this->db->value('SELECT 1 FROM month_reports WHERE client_id = ? AND month = ?', [$clientId, $month])
             || $this->db->value('SELECT 1 FROM articles WHERE client_id = ? AND month = ? LIMIT 1', [$clientId, $month])) {
-            $ctx->info("A(z) {$month} havi lista már elkészült; új listát nem készítek.");
+            $ctx->info('A(z) ' . Period::label($month) . ' listája már elkészült; új listát nem készítek.');
             return ['items' => [], 'summary' => null, 'stats' => null, 'exists' => true];
         }
         if (!$this->claude->hasKey()) {
@@ -93,8 +94,7 @@ final class MonthlyService
         $evalModel = ($settings['modell_ertekeles'] ?? '') ?: self::DEFAULT_EVAL_MODEL;
         $sumModel = ($settings['modell_poszt'] ?? '') ?: self::DEFAULT_SUMMARY_MODEL;
         $clientName = (string) $this->db->value('SELECT name FROM clients WHERE id = ?', [$clientId]);
-        [$from] = CollectService::monthRange($month);
-        $monthLabel = View::monthHu(new \DateTimeImmutable($from));
+        $monthLabel = Period::label($month);
 
         $collected = $this->collect->collectForClient($clientId, $month, $ctx);
         $items = $collected['items'];
@@ -156,20 +156,17 @@ final class MonthlyService
     {
         $a->require('decide');
         $cid = $a->clientId() ?? throw new \InvalidArgumentException('Nincs kiválasztott ügyfél.');
-        if (!preg_match('/^\d{4}$/', $month)) {
-            throw new \InvalidArgumentException('Érvénytelen hónap.');
-        }
+        Period::check($month);
         $items = $this->db->all('SELECT source_name, published_on, title, description, recommendation, decision FROM articles WHERE client_id = ? AND month = ? ORDER BY COALESCE(no, 9999), id', [$cid, $month]);
         if (!$items) {
-            throw new \InvalidArgumentException('Ebben a hónapban nincs cikk, amelyből összefoglaló készülhetne.');
+            throw new \InvalidArgumentException('Ebben az időszakban nincs cikk, amelyből összefoglaló készülhetne.');
         }
         if (!$this->claude->hasKey()) {
             throw new \Xperion\Claude\ClaudeException('Nincs beállítva a Claude API-kulcs (config.php: claude_api_key).');
         }
         $clientName = (string) $this->db->value('SELECT name FROM clients WHERE id = ?', [$cid]);
         $model = (string) ($this->db->value("SELECT value FROM client_settings WHERE client_id = ? AND name = 'modell_poszt'", [$cid]) ?: self::DEFAULT_SUMMARY_MODEL);
-        [$from] = CollectService::monthRange($month);
-        $summary = (new Summarizer($this->claude))->summarize($clientName, View::monthHu(new \DateTimeImmutable($from)), $items, $model);
+        $summary = (new Summarizer($this->claude))->summarize($clientName, Period::label($month), $items, $model);
         if ($summary['details'] === '' && $summary['sections'] === []) {
             throw new \Xperion\Claude\ClaudeException('A Claude üres összefoglalót adott. Próbálja újra.');
         }

@@ -216,7 +216,7 @@ if ($perm !== null && !$access->can($perm)) {
             'audit' => $ops ? $app->audit()->recent(null, 2000) : ($access->clientId() !== null ? $app->audit()->recent($access->clientId(), 2000) : []), 'all' => $ops];
     } elseif ($page === 'cikkek') {
         $months = $app->articles()->months($access);
-        $month = preg_match('/^\d{4}$/', (string) ($_GET['honap'] ?? '')) ? (string) $_GET['honap'] : ($months[0]['month'] ?? '');
+        $month = \Xperion\Monthly\Period::valid((string) ($_GET['honap'] ?? '')) ? (string) $_GET['honap'] : ($months[0]['month'] ?? '');
         $data = ['months' => $months, 'month' => $month, 'articles' => $month !== '' ? $app->articles()->list($access, $month) : [], 'report' => $month !== '' ? $app->articles()->report($access, $month) : null];
         if ($month !== '' && $access->clientId() !== null) {
             $data['reportLink'] = $app->reportLinks()->forAccess($access, $month);
@@ -267,7 +267,10 @@ if ($perm !== null && !$access->can($perm)) {
     } elseif ($page === 'szabalyok') {
         $data = ['rules' => $app->rules()->all($access)];
     } elseif ($page === 'attekintes') {
-        $data = $app->overview()->build($access, preg_match('/^\d{4}$/', (string) ($_GET['honap'] ?? '')) ? (string) $_GET['honap'] : '');
+        $data = $app->overview()->build($access, \Xperion\Monthly\Period::valid((string) ($_GET['honap'] ?? '')) ? (string) $_GET['honap'] : '');
+        if ($access->clientId() !== null) {
+            $data['schedule'] = $app->schedule()->describe($access->clientId(), new \DateTimeImmutable('now'));
+        }
     }
 }
 

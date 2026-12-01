@@ -81,7 +81,7 @@ final class AuditLog
             $details = (string) $r['details'];
             $href = match ($cat) {
                 'Döntések', 'Cikkek', 'Feltöltés' => 'index.php?p=cikkek',
-                'Posztok' => preg_match('/\bLI-\d{4}-\d{2}\b/', (string) $r['action'] . ' ' . $details, $m) ? 'index.php?p=poszt&kod=' . $m[0] : 'index.php?p=posztok',
+                'Posztok' => preg_match('/\bLI-(?:\d{4}|\d{2}W\d{2})-\d{2}\b/', (string) $r['action'] . ' ' . $details, $m) ? 'index.php?p=poszt&kod=' . $m[0] : 'index.php?p=posztok',
                 'Havi e-mail' => $a->can('ops') ? 'index.php?p=vezerlo' : 'index.php?p=attekintes',
                 'Források' => $a->can('sources') ? 'index.php?p=forrasok' : 'index.php?p=naplo',
                 'Felhasználók' => $a->can('users') ? 'index.php?p=felhasznalok' : 'index.php?p=naplo',

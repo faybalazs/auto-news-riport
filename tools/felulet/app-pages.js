@@ -77,6 +77,39 @@ $('#sumSend')?.addEventListener('click', async e => {
   try { const d = await api('osszefoglalokuldes', { month:b.dataset.month, to:fd.get('to'), cc:fd.get('cc'), note:fd.get('note') }); toast('Elküldve: ' + d.to.join(', ')); }
   catch(err){ toast(err.message, { type:'error' }); } finally { busy(b, false); }
 });
+/* Cikkgyűjtés (Áttekintés): kézi lekérés és időzítés */
+$('#gyRun')?.addEventListener('click', async e => {
+  const b = e.currentTarget;
+  if (!await confirmBox({ title:'Lekéri az új időszakot?', body:`Időszak: ${b.dataset.label}. A rendszer begyűjti és a Claude-dal értékeli a cikkeket, elkészül a vezetői összefoglaló, a riport és a levél. A levél jóváhagyásra vár, az ügyfél csak utána kapja meg. 2–10 perc, kb. 0,5–2 USD.`, confirm:'Lekérés indítása', cancel:'Mégse' })) return;
+  busy(b, true); $('#gySet') && ($('#gySet').disabled = true);
+  announce('A gyűjtés fut, ez néhány percig tart. Ne zárja be az oldalt.');
+  toast('A gyűjtés elindult; néhány perc. Az oldal a végén frissül.', { type:'info' });
+  try {
+    const r = await api('idoszakfutas', {});
+    if (r.ok) { toast(`Elkészült: ${r.period_label}. A levél jóváhagyásra vár.`); setTimeout(() => location.reload(), 1200); }
+    else { toast('A gyűjtés hibával ért véget: ' + (r.summary || 'részletek a Naplóban'), { type:'error' }); busy(b, false); $('#gySet') && ($('#gySet').disabled = false); }
+  } catch(err){ toast(err.message, { type:'error' }); busy(b, false); $('#gySet') && ($('#gySet').disabled = false); }
+});
+$('#gySet')?.addEventListener('click', async () => {
+  const c = $('#collectCard'), type = c.dataset.type, day = +c.dataset.day;
+  const wd = ['hétfő','kedd','szerda','csütörtök','péntek','szombat','vasárnap'];
+  const dayOpts = t => t === 'heti' ? wd.map((n, i) => `<option value="${i + 1}"${t === type && i + 1 === day ? ' selected' : ''}>${n}</option>`).join('')
+    : Array.from({ length:28 }, (_, i) => `<option value="${i + 1}"${t === type && i + 1 === day ? ' selected' : ''}>${i + 1}.</option>`).join('');
+  const html = `
+    <fieldset class="field"><legend>Milyen gyakran készüljön összesítés?</legend>
+      <label class="choice"><input type="radio" name="type" value="havi"${type !== 'heti' ? ' checked' : ''}> Havonta – az előző hónap cikkei</label>
+      <label class="choice"><input type="radio" name="type" value="heti"${type === 'heti' ? ' checked' : ''}> Hetente – az előző hét (hétfő–vasárnap) cikkei</label>
+    </fieldset>
+    <div class="field"><label for="gy-day" id="gy-day-l">${type === 'heti' ? 'A hét napja' : 'A hónap napja'}</label><select class="select" id="gy-day" name="day">${dayOpts(type)}</select></div>
+    <p class="help">A gyűjtés a választott napon ${'6'}:00-kor indul. Hetente a Claude-költség kisebb tételekben, de gyakrabban jelentkezik.</p>`;
+  const onChange = ev => { if (ev.target.name !== 'type') return; const t = ev.target.value; $('#gy-day').innerHTML = dayOpts(t); $('#gy-day-l').textContent = t === 'heti' ? 'A hét napja' : 'A hónap napja'; if (t === 'heti' && type !== 'heti') $('#gy-day').value = '1'; };
+  document.addEventListener('change', onChange);
+  const fd = await formBox({ title:'Az összesítés időzítése', confirm:'Mentés', html });
+  document.removeEventListener('change', onChange);
+  if (!fd) return;
+  try { const r = await api('utemezes', { type:fd.get('type'), day:+fd.get('day') }); toast('Időzítés mentve: ' + r.schedule.text); setTimeout(() => location.reload(), 900); }
+  catch(err){ toast(err.message, { type:'error' }); }
+});
 /* Havi riport (Havi cikkek oldal): küldés e-mailben, új link (a régi megszűnik) */
 $('#rptSend')?.addEventListener('click', async e => {
   const b = e.currentTarget;

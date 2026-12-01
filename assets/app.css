@@ -1846,3 +1846,14 @@ td .dec-cell, td .dec-cell .select { min-width: 0; }
   .sidebar-foot { padding-top: 2px; }
 }
 
+/* ---- X.18 Cikkgyűjtés kártya (0.21.0) ---- */
+.collect-card { margin-bottom: 13px; }
+.collect-card .panel-head .icon-tile { flex: none; }
+.collect-body { display: grid; gap: 12px; padding: 14px 17px 17px; }
+.collect-body .banner { margin: 0; }
+.collect-kv { margin: 0; }
+.collect-kv div { border-bottom: 1px solid var(--border); }
+.collect-kv div:last-child { border-bottom: 0; }
+.collect-body .acts-row { align-items: center; }
+.collect-note { margin: 0; }
+

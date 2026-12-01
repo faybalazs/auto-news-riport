@@ -72,7 +72,7 @@ final class PostService
         if ($cid === null) {
             return [];
         }
-        return array_map(static fn ($r) => ['month' => (string) $r['month'], 'label' => View::monthHu(new \DateTimeImmutable(sprintf('20%s-%s-01', substr((string) $r['month'], 0, 2), substr((string) $r['month'], 2, 2)))), 'n' => (int) $r['n']],
+        return array_map(static fn ($r) => ['month' => (string) $r['month'], 'label' => \Xperion\Monthly\Period::label((string) $r['month']), 'n' => (int) $r['n']],
             $this->db->all("SELECT month, COUNT(*) AS n FROM articles WHERE client_id = ? AND decision = 'linkedin' AND post_code = '' GROUP BY month ORDER BY month DESC", [$cid]));
     }
 
@@ -361,7 +361,7 @@ final class PostService
             throw new \InvalidArgumentException('A poszt forráscikkei nem találhatók.');
         }
         $month = (string) $rows[0]['month'];
-        $label = View::monthHu(new \DateTimeImmutable(sprintf('20%s-%s-01', substr($month, 0, 2), substr($month, 2, 2))));
+        $label = \Xperion\Monthly\Period::label($month);
         $src = ['kind' => $kind, 'hónap' => $label,
             'feladat' => count($rows) > 1
                 ? 'Egyetlen önálló szakmai poszt, mintha egy hírről vagy egy gondolatról szólna: a kijelölt cikkek tényeit, adatait és megállapításait gyúrd össze egy közös állítássá. Ne válogatás, ne cikkenkénti felsorolás vagy összefoglaló. Ne hivatkozz a forrásokra: se a nevük, se „X szerint”, se link; a source_link maradjon üres. A tények, számok csak a cikkekből jöhetnek.'

@@ -5,6 +5,8 @@ A felület és a dokumentáció egységes szóhasználata (0.13.3). A Google She
 | Kifejezés | Jelentés | Használat |
 |---|---|---|
 | Havi lista | egy hónap begyűjtött, értékelt cikkei a Havi cikkek oldalon | |
+| Időszak | egy feldolgozott hónap vagy hét (hétfőtől vasárnapig); felirata pl. „2026. október” vagy „2026. 44. hét (okt. 26. – nov. 1.)” | a „Havi cikkek” oldal neve marad, heti időszaknál is |
+| Időzítés | mikor fut magától a gyűjtés: havonta (a hónap N. napján) vagy hetente (a hét egy napján), 6:00-kor, mindig az előző lezárt időszakra | nem azonos a tárhely cronjával (az csak óránként elindítja az ellenőrzést) |
 | Havi riport | a hónap interaktív, görgethető összefoglaló oldala (cikkek, döntések, összefoglaló, teendők); titkos linkkel, belépés nélkül nyílik, mindig friss | nem azonos a vezetői összefoglalóval (az a riport egyik része) és a havi e-maillel (abban a riport linkje van) |
 | Titkos link | hosszú, kitalálhatatlan cím, amely belépés nélkül nyit meg egy oldalt (itt: a havi riportot); „Új link” után a régi megszűnik | nem jelszó, és nem a meghívó- vagy jelszólink |
 | Javaslat | a Claude értékelése: `Erősen javasolt` / `Javasolt` / `Nem javasolt` / `Nem javasolt (már fent)` | a rendszer javaslata, **nem azonos a döntéssel** |
