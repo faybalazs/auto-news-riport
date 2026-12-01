@@ -1,6 +1,6 @@
 # Projektállapot
 
-- **Frissítve:** 2026-12-01 (kiadás: 0.20.2)
+- **Frissítve:** 2026-12-01 (kiadás: 0.21.0)
 - **Forrás:** felhasználói közlés (claude.ai chat), a jóváhagyott specifikáció ([product.md](product.md)) és a repó kódja.
 
 ## Cél
@@ -31,6 +31,7 @@ Az eddig kézzel, chatben végzett havi sajtófigyelés és LinkedIn-posztkész�
 | (i) súgók a gombok alatti magyarázó szövegek helyett; rövid teendőcsempe-fejlécek, kék linkek | megvalósított (0.14.0); böngésző és a sablon felületellenőrzője | felhasználói kérés |
 | Megújult megjelenés (v2, Figma Make): minden oldal, sötét téma, kompakt mód; globális kereső; értesítés-csengő (a napló legfrissebb bejegyzései) | megvalósított (0.19.0, javítások és csengő: 0.19.1); ellenőrzött böngészőben (Figma-összevetés, felületellenőrző, kontrasztmérés) és PHPUnit-tal; élesben telepítve, a felhasználó: „megy” (2026-11-05); a sötét mód és az iPad még nem átnézett | felhasználói kérés, decisions 2026-11-05 |
 | Havi riport: interaktív riportoldal titkos linkkel (belépés nélkül, mindig friss, továbbküldhető; `index.php?p=riport&t=`), linkpanel a Havi cikkek oldalon (megnyitás, linkmásolás, küldés e-mailben, új link), riportlink a havi e-mailben, „Fő téma” a vezetői összefoglalóban | megvalósított (0.20.0, áthelyezve és a link javítva: 0.20.1); 0.20.0-ban élesben a `riport.php` link „oldal nem található” hibát adott; ellenőrzött PHPUnit-tal és böngészőben (helyi tesztoldal, belépés nélkül, telefon, sötét mód); valódi Claude-dal, SMTP-vel és élesben nem ellenőrzött | felhasználói kérés (design: `docs/terv/riport-sablon-eredeti.html`), decisions 2026-11-08 |
+| Heti vagy havi időszak; időzítés és kézi lekérés az Áttekintés Cikkgyűjtés kártyáján (ügyféladmin, üzemeltető); időzített gyűjtés az óránkénti futással; időszak a levélben; heti riport | megvalósított (0.21.0); ellenőrzött PHPUnit-tal (heti gyűjtés helyettesített forrásokkal és Claude-dal) és böngészőben; élesben nem ellenőrzött | felhasználói kérés, decisions 2026-12-01 |
 | Futások állapota a Vezérlőpulton (mi fut, mióta, melyik lépés; mentett eredmények); érthető hibaüzenet szerverhibánál is | megvalósított (0.10.3, 0.10.10); ellenőrzött PHPUnit-tal és böngészőből szimulált futással és hibákkal | – |
 
 ## Meglévő, repón kívüli elemek
@@ -58,6 +59,9 @@ Az eddig kézzel, chatben végzett havi sajtófigyelés és LinkedIn-posztkész�
 - A havi riport titkos linkje belépés nélkül nyit meg ügyféladatot (cikkek, döntések, összefoglaló): aki megkapja, továbbadhatja. Rossz kézbe került linknél az **Új link** gomb azonnal érvényteleníti. A linkhez a config.php `app_url` beállítása kell (cron-futásnál ebből készül a cím).
 - A riport betűkészletei a Google Fonts-ról töltődnek (mint az appé); a riportoldal saját, szigorú CSP-vel fut.
 
+- Az időzített gyűjtés az **óránkénti cronra** épül, és csak **Aktív** ügyfélnél fut. A novemberi lista 2026-12-01-én 17:33-kor készült (a jóváhagyásra váró levél ideje); hogy kézzel vagy cronnal, nem ismert. Ha az óránkénti cron nem fut a tárhelyen, se a feltöltés, se az időzített gyűjtés nem indul.
+- A havi e-mail címzettje: a novemberi levél „Kedves Balázs!” megszólítással készült, tehát a beállított címzettek közül az első a felhasználó maga; jóváhagyás előtt a Vezérlőpulton ellenőrizendő, hogy az Xperion (Attila) címe szerepel-e.
+
 ## Blokkolók
 - A forráscikkek képeinek átvétele (képjog): Attilával tisztázandó (az átadócsomag nyitott kockázata).
 
@@ -66,6 +70,6 @@ Az eddig kézzel, chatben végzett havi sajtófigyelés és LinkedIn-posztkész�
 - Frissített ütemterv: [roadmap.md](roadmap.md).
 
 ## Következő lépések
-1. Felhasználó: a 0.20.1 telepítése, majd **Havi cikkek** → Havi riport panel → Megnyitás új lapon (iPaden is), a Megosztás gomb és a Küldés e-mailben kipróbálása egy saját címre.
-2. A következő havi futás után: a havi e-mailben a riport linkje, és a vezetői összefoglaló „Fő téma” mezője (régebbi hónapnál az összefoglaló újragenerálásával is elkészül).
-3. Éles próbák (korábbról): a 2610/14 cikk újbóli feltöltése; több cikkből készült poszt; **Új források keresése**; az első havi e-mail az ügyfélnek (jóváhagyás után), utána a pull request összevonása és az Actions-telepítés első futása.
+1. Felhasználó: a 0.21.0 telepítése; a Vezérlőpulton a novemberi levél címzettjének ellenőrzése (Attila), majd jóváhagyás. A tárhely cronjában az óránkénti futás meglétének ellenőrzése; az Ügyfelek oldalon az Xperion Aktív állapota.
+2. Az Áttekintés Cikkgyűjtés kártyáján az időzítés beállítása (havonta vagy hetente); heti módot előbb egy tesztügyfélen érdemes kipróbálni.
+3. Éles próbák (korábbról): több cikkből készült poszt; **Új források keresése**; utána a pull request összevonása és az Actions-telepítés első futása.
