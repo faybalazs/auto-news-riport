@@ -106,9 +106,20 @@ h2 { font-size: clamp(30px, 4vw, 50px); }
 .card.up { bottom: calc(100% - var(--ay) + 26px); --off: 14px; }
 .card.down { top: calc(var(--ay) + 74px); --off: -14px; }
 .card.seen { opacity: 1; transform: none; }
-.card::after { content: ""; position: absolute; left: 50%; width: 2px; background: var(--c); }
-.card.up::after { top: 100%; height: 26px; }
-.card.down::after { bottom: 100%; height: 74px; }
+.card::after { content: ""; position: absolute; left: var(--lx, 50%); width: 2px; margin-left: -1px; background: var(--c); }
+.card.up::after { top: 100%; height: var(--lh, 26px); }
+.card.down::after { bottom: 100%; height: var(--lh, 74px); }
+.lnk { position: absolute; height: 12px; border: 0 solid var(--c); opacity: .18; transition: opacity .5s ease; pointer-events: none; }
+.lnk.up { top: calc(var(--ay) - 12px); border-top-width: 2px; }
+.lnk.down { top: calc(var(--ay) + 2px); border-bottom-width: 2px; }
+.lnk.l { border-left-width: 2px; } .lnk.r { border-right-width: 2px; }
+.lnk.seen { opacity: 1; }
+/* Zsúfolt napoknál tömör kártyák: forrás, dátum, cím (2 sor) és döntés; a leírás nem látszik */
+.track.compact .card { padding: 10px 12px; }
+.track.compact .card .muted { display: none; }
+.track.compact .card .t { font-size: 14px; margin: 4px 0 6px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.track.compact .card .cfoot { margin-top: 0; }
+@media (max-width: 759px) { .track.compact .card { width: 176px; } }
 .card .meta { color: var(--muted); font-size: 12px; font-weight: 600; display: flex; justify-content: space-between; gap: 8px; }
 .card .t { font: 700 16px/1.25 var(--disp); margin: 6px 0 4px; }
 .chip { font-weight: 700; font-size: 12px; margin-top: 8px; color: var(--c); }
@@ -397,12 +408,63 @@ const RAW = __DATA__;
     C.forEach((c, i) => {
       const x = nx + (c.nap - 1) * dw, side = i % 2 ? 'down' : 'up';
       h += '<div class="dot" style="left:' + (x - 7) + 'px;--c:' + col[c.dontes] + '"></div>' +
-        '<article class="card ' + side + '" data-nap="' + c.nap + '" style="left:' + (x - cw / 2) + 'px;--c:' + col[c.dontes] + '">' +
+        '<article class="card ' + side + '" data-nap="' + c.nap + '" data-x="' + x + '" data-side="' + side + '" style="left:' + (x - cw / 2) + 'px;--c:' + col[c.dontes] + '">' +
         '<div class="meta"><span>' + c.forras + '</span><span>' + ho3 + ' ' + c.nap + '.</span></div>' +
         '<div class="t">' + c.cim + '</div><div class="muted">' + c.leiras + '</div>' +
         '<div class="cfoot"><div class="chip"><i style="background:var(--c)"></i>' + R.dontesNev[c.dontes] + (c.javaslat === 'eros' ? ' (erősen javasolt)' : '') + '</div>' + openBtn(c) + '</div></article>';
     });
     track.innerHTML = h; cards = [...track.querySelectorAll('.card')]; last = -1;
+    placeCards(H, ay, nx);
+  }
+  // Közeli dátumú cikkek: a kártyák nem csúszhatnak egymásra. Minden kártya a tengely fölött vagy alatt egy sávba kerül:
+  // előbb a saját helyét próbálja (váltakozó oldallal), utána a másik oldalt, kis oldalirányú eltolással, majd a következő sávot.
+  // Ha a kártya oldalra csúszik, a vonala a pont napjánál marad (tört vonal a tengely mellett).
+  function placeCards(H, ay, nx) {
+    track.querySelectorAll('.lnk').forEach(e => e.remove());
+    if (!cards.length) return;
+    const gap = 12, hd = track.parentElement.querySelector('.rhead'), top0 = hd ? hd.offsetTop + hd.offsetHeight + 12 : 0;
+    // 1. próba: teljes kártyák, kis oldalirányú csúszással; ha így nem fér el minden, tömör kártyák (leírás nélkül), több sávval
+    const attempt = (compact, maxShift) => {
+      track.classList.toggle('compact', compact);
+      const pitch = Math.max(...cards.map(c => c.offsetHeight)) + gap;
+      // telefonon tömör módban a tengely feljebb kerül: fölötte egy, alatta több sáv fér el
+      if (compact && innerWidth < 760) ay = Math.min(ay, Math.round(top0 + 26 + pitch + 4));
+      const lanesOf = { up: Math.floor((ay - 26 - top0) / pitch), down: Math.floor((H - ay - 74 - 8) / pitch) };
+      const used = { up: [], down: [] }, plan = [];
+      const free = (side, lane, a, b) => !(used[side][lane] || []).some(([l, r]) => a < r + gap && b > l - gap);
+      let ok = lanesOf.up + lanesOf.down > 0;
+      for (const card of cards) {
+        const x = +card.dataset.x, w = card.offsetWidth, pref = card.dataset.side, other = pref === 'up' ? 'down' : 'up';
+        let best = null;
+        for (const side of [pref, other]) for (let lane = 0; lane < lanesOf[side]; lane++) for (let s = 0; s <= maxShift; s += 12) for (const sh of s ? [s, -s] : [0]) {
+          const a = Math.max(8, x - w / 2 + sh), cost = lane * w * 0.6 + Math.abs(a - (x - w / 2)) + (side === pref ? 0 : 24);
+          if (best && cost >= best.cost) continue;
+          if (free(side, lane, a, a + w)) best = { side, lane, a, cost };
+        }
+        if (!best) { ok = false; best = { side: lanesOf[pref] > 0 || lanesOf[other] <= 0 ? pref : other, lane: 0, a: x - w / 2 }; }
+        (used[best.side][best.lane] = used[best.side][best.lane] || []).push([best.a, best.a + w]);
+        plan.push({ card, x, w, ...best, pitch });
+      }
+      return { ok, plan, ay };
+    };
+    let r = attempt(false, cards[0].offsetWidth * 0.5);
+    if (!r.ok) { const c = attempt(true, cards[0].offsetWidth * 0.9); r = c.ok ? c : attempt(true, cards[0].offsetWidth * 4); }
+    ay = r.ay; stage.style.setProperty('--ay', ay + 'px');
+    for (const { card, x, w, side, lane, a, pitch } of r.plan) {
+      const up = side === 'up', off = lane * pitch, lx = Math.min(w - 18, Math.max(18, x - a)), bent = Math.abs(a + lx - x) > 1;
+      card.classList.toggle('up', up); card.classList.toggle('down', !up);
+      card.style.left = a + 'px';
+      card.style.bottom = up ? (H - ay + 26 + off) + 'px' : '';
+      card.style.top = up ? '' : (ay + 74 + off) + 'px';
+      card.style.setProperty('--lx', lx + 'px');
+      card.style.setProperty('--lh', ((up ? 26 : 74) + off - (bent ? (up ? 12 : 14) : 0)) + 'px');
+      if (bent) {
+        const k = document.createElement('div'), cx = a + lx;
+        k.className = 'lnk ' + (up ? 'up' : 'down') + (x < cx ? ' l' : ' r'); k.dataset.nap = card.dataset.nap;
+        k.style.left = Math.min(x, cx) - 1 + 'px'; k.style.width = Math.abs(cx - x) + 2 + 'px'; k.style.setProperty('--c', card.style.getPropertyValue('--c'));
+        track.appendChild(k);
+      }
+    }
   }
   function updRibbon() {
     const top = ribbon.getBoundingClientRect().top, p = Math.max(0, Math.min(1, -top / (ribbon.offsetHeight - stage.clientHeight)));
@@ -410,6 +472,7 @@ const RAW = __DATA__;
     const day = Math.min(NAPOK, Math.floor((x + dw / 2) / dw) + 1); if (day === last) return; last = day;
     $('dateTxt').innerHTML = ho3 + ' ' + day + '.';
     let n = 0; cards.forEach(c => { const s = +c.dataset.nap <= day; c.classList.toggle('seen', s); if (s) n++; });
+    track.querySelectorAll('.lnk').forEach(k => k.classList.toggle('seen', +k.dataset.nap <= day));
     $('tally').innerHTML = '<b>' + n + ' cikk</b>eddig a hónapban';
   }
 
@@ -472,6 +535,8 @@ const RAW = __DATA__;
   addEventListener('scroll', () => requestAnimationFrame(onScroll), { passive: true });
   addEventListener('resize', () => { buildRibbon(); layout(); sizeA(); onScroll(); });
   buildRibbon(); layout(); sizeA(); onScroll();
+  // a webes betűk betöltése után a kártyák és a fejléc mérete változik: az idővonalat újra el kell rendezni
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { buildRibbon(); onScroll(); });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { sizeA(); });
 })();
 </script>
