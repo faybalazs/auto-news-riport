@@ -1,6 +1,6 @@
 # Projektállapot
 
-- **Frissítve:** 2026-11-08 (kiadás: 0.20.1)
+- **Frissítve:** 2026-12-01 (kiadás: 0.20.2)
 - **Forrás:** felhasználói közlés (claude.ai chat), a jóváhagyott specifikáció ([product.md](product.md)) és a repó kódja.
 
 ## Cél
