@@ -68,16 +68,17 @@ final class EmailServiceTest extends DbTestCase
         self::assertStringStartsWith('Jóváhagyásra vár:', $this->mailer->sent[0]->subject);
         self::assertStringContainsString('https://app.test/index.php?p=vezerlo', $this->mailer->sent[0]->text);
 
-        $req = end($this->claude->requests)['body'];
-        $facts = json_decode($req['messages'][0]['content'], true);
-        self::assertSame('https://app.test/index.php?p=cikkek&honap=2610', $facts['havi_cikkek_link']);
-        self::assertSame(['Acrelec: Kiosk ordering'], $facts['új_forrásból']);
-        self::assertSame('2026. október 1–31.', $facts['időszak']);
-        self::assertStringContainsString("\n\nIdőszak: 2026. október 1–31.\n\n", $this->svc->get($this->op(), '2610')['body'], 'ha a Claude kihagyja, az időszak a megszólítás után bekerül');
-        self::assertMatchesRegularExpression('#^https://app\.test/index\.php\?p=riport&t=[A-Za-z0-9_-]{43}$#', $facts['havi_riport_link'], 'a havi riport titkos linkje a levél adatai között');
-        self::assertStringContainsString($facts['havi_riport_link'], $this->svc->get($this->op(), '2610')['body'], 'ha a Claude kihagyja, a link akkor is bekerül a levélbe');
-        self::assertStringContainsString('Balázs', $facts['megszólított'], 'a címzett neve a felhasználók közül');
-        self::assertSame('claude-sonnet-5-5', $req['model']);
+        self::assertSame([], $this->claude->requests, 'a levél a sablonból és az összefoglalóból készül, Claude-hívás nélkül');
+        $html = $this->svc->get($this->op(), '2610')['body_html'];
+        self::assertStringStartsWith('<p>Kedves Balázs!</p>', $html, 'megszólítás: az első címzett keresztneve');
+        self::assertStringContainsString('<strong>Időszak:</strong> 2026. október 1–31.', $html);
+        self::assertStringContainsString('<a href="https://app.test/index.php?p=cikkek&amp;honap=2610">', $html);
+        self::assertMatchesRegularExpression('#<a href="https://app\.test/index\.php\?p=riport&amp;t=[A-Za-z0-9_-]{43}">#', $html);
+        self::assertStringContainsString('<hr><p><strong>A hónap főbb megállapításai:</strong></p><ul><li><strong>Összefoglaló:</strong> Rövid.</li><li><strong>Erősen javasolt cikkek:</strong> Vemco – How a bank cut wait times</li></ul>', $html);
+        self::assertStringContainsString('<li><strong>Cikkek:</strong> 2</li>', $html);
+        self::assertStringContainsString('<em>Ez egy automatikus e-mail, kérjük, ne válaszoljon rá.</em>', $html);
+        self::assertStringContainsString('Időszak: 2026. október 1–31.', $this->svc->get($this->op(), '2610')['body'], 'sima szöveges változat');
+        self::assertStringContainsString('Kedves Balázs!', $this->mailer->sent[0]->html, 'az értesítés a levél formázott előnézetét is tartalmazza');
 
         $row = $this->svc->get($this->op(), '2610');
         self::assertSame('jovahagyasra_var', $row['status']);
@@ -137,7 +138,7 @@ final class EmailServiceTest extends DbTestCase
             $this->svc->generate(Access::forUser($this->db, $this->op, $this->other), '2610', false);
             self::fail('lista nélkül nem ír');
         } catch (\InvalidArgumentException $e) {
-            self::assertStringContainsString('nincs havi lista', $e->getMessage());
+            self::assertStringContainsString('nincs lista', $e->getMessage());
         }
         self::assertNull($this->svc->get(Access::forUser($this->db, $this->op, $this->other), '2610'), 'ügyfélhatár');
         try {
@@ -151,10 +152,24 @@ final class EmailServiceTest extends DbTestCase
         $this->svc->approveAndSend(Access::forUser($this->db, $inv['user_id'], null), '2610');
     }
 
-    public function testMissingReportLinkGoesBeforeSignature(): void
+    public function testCustomTemplateIsSanitizedAndFilled(): void
     {
-        $body = EmailService::withReportLink("Kedves Attila!\n\nElkészült a lista.\n\nÜdvözlettel: a csapat", 'https://app.test/riport.php?t=x');
-        self::assertSame("Kedves Attila!\n\nElkészült a lista.\n\nAz interaktív havi riport belépés nélkül is megnyitható, és továbbküldhető:\nhttps://app.test/riport.php?t=x\n\nÜdvözlettel: a csapat", $body);
+        $saved = $this->svc->saveSettings($this->op(), 'ismeretlen@ugyfel.hu', '', '', null, '<div>Szia {megszólítás}! <b>{ügyfél}</b><script>alert(1)</script></div><p>{ai_szöveg}</p><p><a href="javascript:x">rossz</a> {riport_link}</p>', 'Hírlevél – {időszak}');
+        self::assertTrue($saved['template_custom']);
+        self::assertStringNotContainsString('script', $saved['template']);
+        $this->svc->generate($this->op(), '2610', false);
+        $row = $this->svc->get($this->op(), '2610');
+        self::assertSame('Hírlevél – 2026. október', $row['subject']);
+        self::assertStringStartsWith('<p>Szia Kollégák! <strong>Xperion</strong></p><p><strong>A hónap főbb', $row['body_html'], 'fiók nélküli címzettnél „Kollégák”; az AI-rész nem kerül bekezdésbe');
+        self::assertStringNotContainsString('javascript', $row['body_html']);
+
+        // vissza az alapsablonhoz
+        self::assertFalse($this->svc->saveSettings($this->op(), 'ismeretlen@ugyfel.hu', '', '', null, EmailService::DEFAULT_TEMPLATE, EmailService::DEFAULT_SUBJECT)['template_custom']);
+
+        // szerkesztés formázott szöveggel: tisztítva, a sima szöveg is frissül
+        $e = $this->svc->update($this->op(), '2610', 'Tárgy', '', '<div><b>Fontos</b> rész</div><iframe src="x"></iframe><ul><li>egy</li></ul>');
+        self::assertSame('<p><strong>Fontos</strong> rész</p><ul><li>egy</li></ul>', $e['body_html']);
+        self::assertSame("Fontos rész\n\n- egy", $e['body']);
     }
 
     public function testAutoSendAfterRunOnlyWhenEnabled(): void

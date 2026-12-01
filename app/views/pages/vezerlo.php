@@ -95,14 +95,14 @@ for ($i = 0; $i < 6; $i++) {
     <button class="btn btn-secondary" type="button" id="mailGen"><?= $ic('sparkle') ?>E-mail generálása</button>
   </div>
   </div>
-  <div id="mailEmpty" class="empty-state" hidden><b>Ehhez a hónaphoz még nincs e-mail</b><span>Generálja le: a szöveg a hónap listájából, a vezetői összefoglalóból és a beállított stílusból készül (kb. 1–2 cent). Generáláskor az ügyfél még semmit nem kap.</span></div>
+  <div id="mailEmpty" class="empty-state" hidden><b>Ehhez az időszakhoz még nincs e-mail</b><span>Generálja le: a levél az ügyfél levélsablonjából (Ügyfelek → Havi e-mail) és a vezetői összefoglalóból készül, Claude-költség nélkül. Generáláskor az ügyfél nem kap semmit.</span></div>
   <div id="mailNone" class="empty-state" hidden><b>Még nincs havi lista</b><span>A levél a havi futás után írható meg (vagy az átvett hónapokból).</span></div>
   <div class="mail-preview" id="mailPrev" hidden>
-    <div><span>Tárgy</span><b id="mailSubj"></b><span class="badge b-ai"><?= $ic('sparkle', 'icon') ?>AI által generált</span></div>
+    <div><span>Tárgy</span><b id="mailSubj"></b><span class="badge b-ai"><?= $ic('sparkle', 'icon') ?>Sablon + AI-összefoglaló</span></div>
     <div class="mail-body" id="mailBody"></div>
     <div id="mailEditWrap" hidden class="mail-edit">
       <div class="field"><label for="mailEditSubj">Tárgy</label><input class="input" id="mailEditSubj" maxlength="255"></div>
-      <div class="field"><label for="mailEdit">Az e-mail szövege</label><textarea class="input" id="mailEdit" rows="16"></textarea><span class="help">Sima szöveg. A „- ” kezdetű sorokból felsorolás lesz, a linkek kattinthatók.</span></div>
+      <div class="field"><span class="field-label" id="mailEditL">Az e-mail szövege</span><?php $rteId = 'mailEdit'; $rteLabelId = 'mailEditL'; $rteHtml = ''; $rtePh = false; require __DIR__ . '/_rte.php'; ?><span class="help">A formázás a gombokkal állítható; a levél így megy ki, mellette sima szöveges változattal.</span></div>
     </div>
   </div>
   <div class="banner bn-error" role="alert" id="mailErr" hidden><?= $ic('x-circle', 'icon') ?><div class="b-body"><span id="mailErrText"></span></div></div>

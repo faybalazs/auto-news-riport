@@ -274,7 +274,7 @@ try {
             $gen = $em->generate($access, $str('month'), !empty($in['dry']));
             return ['email' => $gen, 'row' => $em->get($access, $str('month'))];
         })(),
-        'emailmentes' => ['email' => $app->emails()->update($access, $str('month'), $str('subject'), (string) ($in['body'] ?? ''))],
+        'emailmentes' => ['email' => $app->emails()->update($access, $str('month'), $str('subject'), (string) ($in['body'] ?? ''), array_key_exists('html', $in) ? (string) $in['html'] : null)],
         'futasallapot' => (function () use ($app, $access) {
             $access->require('ops');
             return $app->runState();
@@ -287,7 +287,8 @@ try {
         })(),
         'emailteszt' => ['to' => $app->emails()->sendTest($access, $str('month'))],
         'emailkuldes' => ['email' => $app->emails()->approveAndSend($access, $str('month'))],
-        'emailbeallitas' => ['settings' => $app->emails()->saveSettings($access, $str('to'), $str('cc'), (string) ($in['style'] ?? ''), array_key_exists('auto', $in) ? !empty($in['auto']) : null)],
+        'emailbeallitas' => ['settings' => $app->emails()->saveSettings($access, $str('to'), $str('cc'), (string) ($in['style'] ?? ''), array_key_exists('auto', $in) ? !empty($in['auto']) : null,
+            array_key_exists('template', $in) ? (string) $in['template'] : null, array_key_exists('subject', $in) ? (string) $in['subject'] : null)],
         default => throw new \InvalidArgumentException('Ismeretlen művelet.'),
     };
     Http::json($out);

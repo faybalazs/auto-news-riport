@@ -358,6 +358,35 @@ $('#sumSend')?.addEventListener('click', async e => {
   try { const d = await api('osszefoglalokuldes', { month:b.dataset.month, to:fd.get('to'), cc:fd.get('cc'), note:fd.get('note') }); toast('Elküldve: ' + d.to.join(', ')); }
   catch(err){ toast(err.message, { type:'error' }); } finally { busy(b, false); }
 });
+/* Formázó szerkesztő (levélsablon, levél): gombok a contenteditable mezőhöz; a szerver mentéskor tisztít */
+$$('[data-rte]').forEach(box => {
+  const area = $('.rte-area', box), bar = $('.rte-bar', box);
+  const sync = () => $$('[data-cmd=bold],[data-cmd=italic]', bar).forEach(b => b.setAttribute('aria-pressed', document.queryCommandState(b.dataset.cmd) ? 'true' : 'false'));
+  bar.addEventListener('mousedown', e => { if (e.target.closest('.rte-btn')) e.preventDefault(); }); // a kijelölés megmarad
+  bar.addEventListener('click', async e => {
+    const b = e.target.closest('.rte-btn'); if (!b) return;
+    area.focus();
+    if (b.dataset.cmd === 'createLink'){
+      const sel = window.getSelection(), range = sel && sel.rangeCount ? sel.getRangeAt(0).cloneRange() : null;
+      const fd = await formBox({ title:'Link beszúrása', confirm:'Beszúrás', html:`<div class="field"><label for="rte-url">Webcím</label><input class="input" id="rte-url" name="url" type="url" inputmode="url" required placeholder="https://…"></div><p class="help">A kijelölt szöveg lesz a link. Ha nincs kijelölés, maga a cím kerül be.</p>` });
+      if (!fd) return;
+      const url = String(fd.get('url') || '').trim();
+      if (!/^https?:\/\//i.test(url)){ toast('A webcím http:// vagy https:// kezdetű legyen.', { type:'error' }); return; }
+      area.focus(); if (range){ sel.removeAllRanges(); sel.addRange(range); }
+      if (!range || range.collapsed) document.execCommand('insertHTML', false, `<a href="${esc(url)}">${esc(url)}</a>`); else document.execCommand('createLink', false, url);
+      return;
+    }
+    document.execCommand(b.dataset.cmd, false, null); sync();
+  });
+  const ph = $('[data-ph]', bar);
+  ph && ph.addEventListener('change', () => { if (!ph.value) return; area.focus(); document.execCommand('insertText', false, ph.value); ph.value = ''; });
+  area.addEventListener('keyup', sync); area.addEventListener('mouseup', sync);
+  // beillesztés: a külső formázás (betűtípus, szín) helyett a szerkezet marad; a szerver úgyis tisztít
+  area.addEventListener('paste', e => {
+    const t = e.clipboardData && e.clipboardData.getData('text/plain');
+    if (t && !e.clipboardData.types.includes('text/html')){ e.preventDefault(); document.execCommand('insertText', false, t); }
+  });
+});
 /* Cikkgyűjtés (Áttekintés): kézi lekérés és időzítés */
 $('#gyRun')?.addEventListener('click', async e => {
   const b = e.currentTarget;
@@ -914,7 +943,7 @@ if (APP.page === 'vezerlo' && $('#mailCard')){
     if (!has){ $('#mailStatus').innerHTML = ''; return; }
     const b = BADGE[email.status] || ['b-neutral','info'];
     $('#mailStatus').innerHTML = `<span class="badge ${b[0]}">${ic(b[1],'icon')}${esc(email.status_label)}${email.status === 'elkuldve' && email.sent_at_hu ? ' · ' + esc(email.sent_at_hu) : ''}</span>`;
-    $('#mailSubj').textContent = email.subject; $('#mailBody').textContent = email.body;
+    $('#mailSubj').textContent = email.subject; $('#mailBody').innerHTML = email.body_html || esc(email.body); // a szerver tisztította
     $('#mailBody').hidden = editing; $('#mailEditWrap').hidden = !editing;
     ['mailApprove','mailEditBtn','mailTest'].forEach(id => $('#' + id).hidden = editing);
     ['mailSave','mailCancel'].forEach(id => $('#' + id).hidden = !editing);
@@ -933,11 +962,11 @@ if (APP.page === 'vezerlo' && $('#mailCard')){
     try { const d = await api('emailgen', { month: sel.value }); email = d.row; editing = false; render(); toast('A levél elkészült. Nézze át, és ha rendben van: Jóváhagyom, mehet.'); }
     catch(e){ showErr(e.message); } finally { busy(btn, false); render(); }
   });
-  $('#mailEditBtn').addEventListener('click', () => { editing = true; $('#mailEditSubj').value = email.subject; $('#mailEdit').value = email.body; render(); $('#mailEdit').focus(); });
+  $('#mailEditBtn').addEventListener('click', () => { editing = true; $('#mailEditSubj').value = email.subject; $('#mailEdit').innerHTML = email.body_html || esc(email.body); render(); $('#mailEdit').focus(); });
   $('#mailCancel').addEventListener('click', () => { editing = false; render(); });
   $('#mailSave').addEventListener('click', async () => {
     const btn = $('#mailSave'); busy(btn, true);
-    try { const d = await api('emailmentes', { month: sel.value, subject: $('#mailEditSubj').value, body: $('#mailEdit').value }); email = d.email; editing = false; render(); toast('A levél módosítása mentve.'); }
+    try { const d = await api('emailmentes', { month: sel.value, subject: $('#mailEditSubj').value, body: '', html: $('#mailEdit').innerHTML }); email = d.email; editing = false; render(); toast('A levél módosítása mentve.'); }
     catch(e){ showErr(e.message); } finally { busy(btn, false); }
   });
   $('#mailTest').addEventListener('click', async () => {
@@ -967,13 +996,20 @@ if (APP.page === 'vezerlo' && $('#mailCard')){
   });
   render();
 }
+if (APP.page === 'ugyfelek' && $('#msTplReset')){
+  $('#msTplReset').addEventListener('click', async () => {
+    if (!await confirmBox({ title:'Visszaállítja az alapsablont?', body:'A saját sablon szövege a Mentés után elvész; a levelek az alapsablon szerint készülnek.', confirm:'Visszaállítás', cancel:'Mégse' })) return;
+    $('#msTpl').innerHTML = $('#msTplDefault').innerHTML; $('#msSubj').value = $('#msSubj').dataset.default; toast('Az alapsablon betöltve; a Mentés gombbal lesz érvényes.', { type:'info' });
+  });
+}
 if (APP.page === 'ugyfelek' && $('#msSave')){
   let d0auto = $('#msAuto') ? $('#msAuto').checked : false;
   $('#msSave').addEventListener('click', async () => {
     const btn = $('#msSave'); busy(btn, true);
     const auto = $('#msAuto') ? $('#msAuto').checked : false;
     if (auto && !d0auto && !await confirmBox({ title:'Bekapcsolja az automatikus küldést?', body:'A levél a gyűjtés után jóváhagyás nélkül kimegy a megadott címzetteknek. Ellenőrizze a címzetteket; Ön másolatként értesítést kap.', confirm:'Bekapcsolás', cancel:'Mégse' })) { busy(btn, false); return; }
-    try { const d = await api('emailbeallitas', { to: $('#msTo').value, cc: $('#msCc').value, style: $('#msStyle').value, auto }); $('#msTo').value = d.settings.to; $('#msCc').value = d.settings.cc; d0auto = d.settings.auto; toast('A havi e-mail beállításai mentve' + (d.settings.auto ? '; az automatikus küldés be van kapcsolva.' : '.')); }
+    try { const d = await api('emailbeallitas', { to: $('#msTo').value, cc: $('#msCc').value, style: '', auto, template: $('#msTpl').innerHTML, subject: $('#msSubj').value });
+      $('#msTpl').innerHTML = d.settings.template; $('#msSubj').value = d.settings.subject; $('#msTo').value = d.settings.to; $('#msCc').value = d.settings.cc; d0auto = d.settings.auto; toast('A havi e-mail beállításai mentve' + (d.settings.auto ? '; az automatikus küldés be van kapcsolva.' : '.')); }
     catch(e){ toast(e.message, { type:'error' }); } finally { busy(btn, false); }
   });
 }

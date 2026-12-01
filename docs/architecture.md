@@ -101,3 +101,7 @@ Minden webes kérés elején a `Migrator` lefuttatja a még hiányzó adatbázis
 **Időzített gyűjtés:** az óránkénti futás elején (és a havi cronnál is) `App::runScheduled` minden Aktív ügyfélnél megnézi, esedékes-e a legutóbbi lezárt időszak; óránként legfeljebb egy ügyfelet dolgoz fel, szárazfuttatásban csak jelzi. A levél ezután is jóváhagyásra vár.
 
 **Automatikus küldés:** `client_settings.auto_kuldes` = `1` esetén `EmailService::generateForClient(..., autoSend: true)` (csak a gyűjtés utáni hívás) a mentés után azonnal elküldi a levelet (`sendRow`, felhasználó nélkül, naplóban „Havi e-mail automatikusan elküldve”), az üzemeltetők „Elküldve:” másolatot kapnak.
+
+**014_levelsablon:** `month_emails.body_html` (a formázott levél; a `body` a sima szöveges változat). A régi, csak szöveges leveleknél a felület és a küldés a szövegből állítja elő (`MailHtml::fromText`).
+
+**Levélsablon:** `client_settings.email_sablon` (tisztított HTML; üresen az `EmailService::DEFAULT_TEMPLATE`) és `email_targy`. `EmailService::fill` tölti ki a helyőrzőket (`PLACEHOLDERS`), `aiBlock` állítja össze a vezetői összefoglalóból az AI-részt. `Mail\MailHtml`: tisztítás (engedett elemek: p, br, strong, em, u, ul, ol, li, a[href http/https/mailto], hr), levélbe illő beágyazott stílusok, sima szöveges változat. Felület: `app/views/pages/_rte.php` (formázó szerkesztő, contenteditable), az Ügyfelek oldal Havi e-mail fülén (sablon) és a Vezérlőpult levélszerkesztésénél.

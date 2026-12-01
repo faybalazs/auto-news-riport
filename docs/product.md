@@ -112,6 +112,7 @@ PHP-alkalmazás, moduláris felépítéssel, hogy később a tervezett többolda
 5. Claude API: minden cikkhez Desc (magyarul, 1–2 mondat), Javaslat és Indoklás. Mintaként kapja a Kulcsszavakat és az eddigi ügyféldöntéseket (Mehet, LinkedIn poszt, Feltöltve).
 6. Létrehozza az új `YYMM` lapot a 2609-es szerkezettel, formázással és legördülőkkel (4.1, 4.2).
 7. Claude API: vezetői összefoglaló (2–3. sor).
+8. **Módosítás, 2026-12-01:** a levél az ügyfél levélsablonjából készül (helyőrzőkkel), az AI-rész a vezetői összefoglalóból; külön Claude-hívás nincs (decisions 2026-12-01). Az eredeti leírás:
 8. Claude API: az ügyfélnek szóló havi e-mail szövege, a mentett stílus szerint:
    - a csapat nevében (többes szám), tárgyilagos, lényegre törő
    - rövid bevezető + a lap linkje

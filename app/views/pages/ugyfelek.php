@@ -9,7 +9,7 @@ $cur = $access->client();
   <div class="table-wrap" id="clientTable"></div>
   <div class="pager" id="clientPager"></div>
 </div>
-<?php if ($cur): $ms = $cur ? $app->emails()->settings((int) $cur['id']) : ['to' => '', 'cc' => '', 'style' => '', 'auto' => false]; ?>
+<?php if ($cur): $ms = $app->emails()->settings((int) $cur['id']); ?>
 <section class="panel client-detail" aria-labelledby="h-cd">
   <?php $cst = (string) ($cur['status'] ?? ''); $cstCls = ['aktiv' => 'b-success', 'beallitas' => 'b-warning', 'szunetel' => 'b-neutral'][$cst] ?? 'b-neutral'; $cstIc = ['aktiv' => 'check', 'beallitas' => 'clock', 'szunetel' => 'minus'][$cst] ?? 'info'; ?>
   <div class="client-detail-head"><div><span class="kicker">KIVÁLASZTOTT ÜGYFÉL</span><h2 id="h-cd"><?= $e($cur['name']) ?></h2><p>A sor ⋯ menüjéből válthat másik ügyfélre.</p></div><span class="badge <?= $cstCls ?>"><?= $ic($cstIc, 'icon') ?><?= $e($clientStatus[$cst] ?? $cst) ?></span></div>
@@ -62,9 +62,14 @@ $cur = $access->client();
     <div id="mailSettings" class="cd-form">
       <div class="field"><label for="msTo">Címzett</label><input class="input" id="msTo" type="text" inputmode="email" autocomplete="off" placeholder="nev@ugyfel.hu" value="<?= $e($ms['to']) ?>"></div>
       <div class="field"><label for="msCc">Másolat <span class="opt">(nem kötelező; több cím vesszővel)</span></label><input class="input" id="msCc" type="text" inputmode="email" autocomplete="off" value="<?= $e($ms['cc']) ?>"></div>
-      <div class="field"><label for="msStyle">A levél stílusa <span class="opt">(üresen az alapértelmezett)</span></label><textarea class="input" id="msStyle" rows="6" placeholder="<?= $e(\Xperion\Monthly\EmailService::DEFAULT_STYLE) ?>"><?= $e($ms['style']) ?></textarea><span class="help">A Claude ezt követi a levél megírásakor (hangnem, szerkezet, aláírás).</span></div>
-      <div class="field"><label class="choice"><input type="checkbox" id="msAuto"<?= !empty($ms['auto']) ? ' checked' : '' ?>> Automatikus küldés jóváhagyás nélkül</label><span class="help">Bekapcsolva a levél a gyűjtés után azonnal kimegy a Címzett és a Másolat címekre; Ön másolatként értesítést kap. Kikapcsolva (alapállapot) a levél a Vezérlőpulton jóváhagyásra vár.</span></div>
-      <div class="acts-row"><button class="btn btn-secondary sm" type="button" id="msSave"<?= $cur ? '' : ' disabled' ?>><?= $ic('check') ?>Mentés</button></div>
+      <div class="field field-wide"><label for="msSubj">A levél tárgya</label><input class="input" id="msSubj" maxlength="255" value="<?= $e($ms['subject']) ?>" data-default="<?= $e(\Xperion\Monthly\EmailService::DEFAULT_SUBJECT) ?>"><span class="help">Helyőrző is lehet benne, pl. {időszak}.</span></div>
+      <div class="field field-wide"><span class="field-label" id="msTplL">Levélsablon</span>
+        <?php $rteId = 'msTpl'; $rteLabelId = 'msTplL'; $rteHtml = $ms['template']; $rtePh = true; require __DIR__ . '/_rte.php'; ?>
+        <template id="msTplDefault"><?= \Xperion\Monthly\EmailService::DEFAULT_TEMPLATE ?></template>
+        <span class="help">A kapcsos zárójeles helyőrzőket a levél készítésekor az app tölti ki: <?= $e(implode(', ', array_keys(\Xperion\Monthly\EmailService::PLACEHOLDERS))) ?>. A <b>{ai_szöveg}</b> helyére a vezetői összefoglaló kerül (fő téma, újdonságok, tények, trendek, erősen javasolt cikkek, számok), ezért legyen külön sorban, elválasztóvonalak között. <?= $ms['template_custom'] ? 'Saját sablon van érvényben.' : 'Most az alapsablon van érvényben.' ?></span>
+      </div>
+      <div class="field field-wide"><label class="choice"><input type="checkbox" id="msAuto"<?= !empty($ms['auto']) ? ' checked' : '' ?>> Automatikus küldés jóváhagyás nélkül</label><span class="help">Bekapcsolva a levél a gyűjtés után azonnal kimegy a Címzett és a Másolat címekre; Ön másolatként értesítést kap. Kikapcsolva (alapállapot) a levél a Vezérlőpulton jóváhagyásra vár.</span></div>
+      <div class="acts-row"><button class="btn btn-ghost sm" type="button" id="msTplReset"><?= $ic('refresh') ?>Alapsablon visszaállítása</button><button class="btn btn-secondary sm" type="button" id="msSave"<?= $cur ? '' : ' disabled' ?>><?= $ic('check') ?>Mentés</button></div>
     </div>
   </div>
   <div class="cd-panel" id="p-beallitasok" role="tabpanel" aria-labelledby="tab-beallitasok" hidden>

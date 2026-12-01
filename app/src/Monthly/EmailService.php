@@ -8,24 +8,42 @@ use Xperion\Auth\AuditLog;
 use Xperion\Claude\ClaudeClient;
 use Xperion\Db\Database;
 use Xperion\Mail\MailException;
+use Xperion\Mail\MailHtml;
 use Xperion\Mail\Mailer;
 use Xperion\Mail\Message;
-use Xperion\Mail\TextToHtml;
 use Xperion\Web\View;
 
 /**
- * Havi e-mail az ügyfélnek (product.md 6.1/8–9, 6.4): Claude írja a hónap adataiból, csak az üzemeltető
- * kap értesítést; az ügyfélnek csak a „Jóváhagyom, mehet” után megy ki, azonnal, egyszer. Piszkozat nincs.
+ * Havi e-mail az ügyfélnek (product.md 6.1/8–9, 6.4). A levél az ügyfél levélsablonjából készül (formázott HTML,
+ * helyőrzőkkel; decisions 2026-12-01); az elválasztóvonal alatti AI-rész a vezetői összefoglalóból (a Claude írta
+ * a futáskor), a számokat a program számolja. Csak az üzemeltető kap értesítést; az ügyfélnek a „Jóváhagyom, mehet”
+ * után megy ki (vagy automatikus küldésnél azonnal), egyszer. Piszkozat nincs.
  */
 final class EmailService
 {
     public const STATUS = ['jovahagyasra_var' => 'Jóváhagyásra vár', 'kuldes' => 'Küldés folyamatban', 'elkuldve' => 'Elküldve', 'hiba' => 'Hiba'];
 
-    public const DEFAULT_STYLE = "A csapat nevében, többes számban; tárgyilagos, lényegre törő, udvarias.\n"
-        . "Rövid bevezető, utána a Havi cikkek link, hogy döntsenek (Mehet / LinkedIn poszt / Nem kell).\n"
-        . "Újdonságok pontokban, „Címke: leírás” formában (pl. új forrás, kiemelt téma, erősen javasolt cikkek).\n"
-        . "A hónap számai egy rövid felsorolásban. Ne ismételje, ami a listából kiderül, és ne írjon a felület működéséről.\n"
-        . 'Aláírás: Üdvözlettel: az Auris Dynamics csapata';
+    /** A sablon helyőrzői és jelentésük (a szerkesztő „Helyőrző beszúrása” listája is ebből készül). */
+    public const PLACEHOLDERS = [
+        '{megszólítás}' => 'az első címzett keresztneve (ha van fiókja), különben „Kollégák”',
+        '{ügyfél}' => 'az ügyfél neve',
+        '{időszak}' => 'az időszak neve, pl. 2026. november vagy 2026. 48. hét',
+        '{dátumok}' => 'az időszak dátumai, pl. 2026. november 1–30.',
+        '{cikkek_link}' => 'a Havi cikkek oldal linkje (döntések)',
+        '{riport_link}' => 'az interaktív riport titkos linkje',
+        '{ai_szöveg}' => 'a vezetői összefoglalóból: fő téma, újdonságok, tények, trendek, erősen javasolt cikkek és a számok',
+    ];
+
+    public const DEFAULT_SUBJECT = 'Sajtófigyelés – {időszak}';
+
+    public const DEFAULT_TEMPLATE = '<p>Kedves {megszólítás}!</p>'
+        . '<p>Elkészült a sajtófigyelés összesítője: <strong>{ügyfél}, {időszak}</strong>. Kérjük, jelezzék a cikkeknél, hogyan szeretnék felhasználni őket (<strong>Mehet</strong> / <strong>LinkedIn-poszt</strong> / <strong>Nem kell</strong>).</p>'
+        . '<p><strong>Időszak:</strong> {dátumok}</p>'
+        . '<p><strong>A cikkek és a döntések:</strong> {cikkek_link}</p>'
+        . '<p><strong>Interaktív riport</strong> (belépés nélkül megnyitható, továbbküldhető): {riport_link}</p>'
+        . '<hr><p>{ai_szöveg}</p><hr>'
+        . '<p>Üdvözlettel:<br>az Auris Dynamics csapata</p>'
+        . '<p><em>Ez egy automatikus e-mail, kérjük, ne válaszoljon rá.</em></p>';
 
     public function __construct(
         private Database $db,
@@ -53,15 +71,17 @@ final class EmailService
     /** @return array{to:string, cc:string, style:string} */
     public function settings(int $clientId): array
     {
-        $s = ['ugyfel_email' => '', 'ugyfel_cc' => '', 'email_stilus' => '', 'auto_kuldes' => ''];
-        foreach ($this->db->all("SELECT name, value FROM client_settings WHERE client_id = ? AND name IN ('ugyfel_email','ugyfel_cc','email_stilus','auto_kuldes')", [$clientId]) as $r) {
+        $s = ['ugyfel_email' => '', 'ugyfel_cc' => '', 'email_stilus' => '', 'auto_kuldes' => '', 'email_sablon' => '', 'email_targy' => ''];
+        foreach ($this->db->all("SELECT name, value FROM client_settings WHERE client_id = ? AND name IN ('ugyfel_email','ugyfel_cc','email_stilus','auto_kuldes','email_sablon','email_targy')", [$clientId]) as $r) {
             $s[(string) $r['name']] = trim((string) $r['value']);
         }
-        return ['to' => $s['ugyfel_email'], 'cc' => $s['ugyfel_cc'], 'style' => $s['email_stilus'], 'auto' => $s['auto_kuldes'] === '1'];
+        return ['to' => $s['ugyfel_email'], 'cc' => $s['ugyfel_cc'], 'style' => $s['email_stilus'], 'auto' => $s['auto_kuldes'] === '1',
+            'template' => $s['email_sablon'] !== '' ? $s['email_sablon'] : self::DEFAULT_TEMPLATE, 'subject' => $s['email_targy'] !== '' ? $s['email_targy'] : self::DEFAULT_SUBJECT,
+            'template_custom' => $s['email_sablon'] !== ''];
     }
 
     /** @return array{to:string, cc:string, style:string} */
-    public function saveSettings(Access $a, string $to, string $cc, string $style, ?bool $auto = null): array
+    public function saveSettings(Access $a, string $to, string $cc, string $style, ?bool $auto = null, ?string $template = null, ?string $subject = null): array
     {
         $a->require('ops');
         $cid = $this->clientOf($a);
@@ -78,6 +98,18 @@ final class EmailService
         $vals = ['ugyfel_email' => implode(', ', $toList), 'ugyfel_cc' => implode(', ', array_diff(Message::parseList($cc), $toList)), 'email_stilus' => mb_substr(trim($style), 0, 3000)];
         if ($auto !== null) {
             $vals['auto_kuldes'] = $auto ? '1' : '0';
+        }
+        if ($template !== null) {
+            // üresen vagy az alapsablonnal azonos szöveggel az alapsablon marad érvényben (így a későbbi javításai is)
+            $clean = MailHtml::sanitize($template);
+            if (mb_strlen($clean) > 20000) {
+                throw new \InvalidArgumentException('A levélsablon túl hosszú.');
+            }
+            $vals['email_sablon'] = $clean === MailHtml::sanitize(self::DEFAULT_TEMPLATE) ? '' : $clean;
+        }
+        if ($subject !== null) {
+            $subj = mb_substr(trim(str_replace(["\r", "\n"], ' ', $subject)), 0, 255);
+            $vals['email_targy'] = $subj === self::DEFAULT_SUBJECT ? '' : $subj;
         }
         foreach ($vals as $k => $v) {
             $this->db->run('INSERT INTO client_settings (client_id, name, value, updated_at) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE value = VALUES(value), updated_at = VALUES(updated_at)', [$cid, $k, $v, $now]);
@@ -126,67 +158,38 @@ final class EmailService
         if ($existing !== null && in_array($existing['status'], ['elkuldve', 'kuldes'], true)) {
             throw new \InvalidArgumentException('Ennek a hónapnak a levele már ' . ($existing['status'] === 'elkuldve' ? 'elment' : 'küldés alatt van') . '; nem írom újra.');
         }
-        if (!$this->claude->hasKey()) {
-            throw new \Xperion\Claude\ClaudeException('Nincs beállítva a Claude API-kulcs (config.php: claude_api_key).');
-        }
         $client = $this->db->one('SELECT id, name FROM clients WHERE id = ?', [$cid]) ?? throw new \InvalidArgumentException('Nincs ilyen ügyfél.');
-        $report = $this->db->one('SELECT summary_rows, details, sections FROM month_reports WHERE client_id = ? AND month = ?', [$cid, $month]);
-        $arts = $this->db->all('SELECT source_name, title, recommendation, from_new_source, decision, uploaded FROM articles WHERE client_id = ? AND month = ? ORDER BY COALESCE(no, 9999), id', [$cid, $month]);
+        $report = $this->db->one('SELECT details, topic, sections FROM month_reports WHERE client_id = ? AND month = ?', [$cid, $month]);
+        $arts = $this->db->all('SELECT source_name, title, recommendation FROM articles WHERE client_id = ? AND month = ? ORDER BY COALESCE(no, 9999), id', [$cid, $month]);
         if ($report === null && !$arts) {
-            throw new \InvalidArgumentException('Ehhez a hónaphoz még nincs havi lista. Előbb futtassa a havi futást.');
+            throw new \InvalidArgumentException('Ehhez az időszakhoz még nincs lista. Előbb kérje le az időszakot (Áttekintés → Cikkgyűjtés).');
         }
         $settings = $this->settings($cid);
-        $model = (string) ($this->db->value("SELECT value FROM client_settings WHERE client_id = ? AND name = 'modell_poszt'", [$cid]) ?: MonthlyService::DEFAULT_SUMMARY_MODEL);
-        $label = self::monthLabel($month);
         $link = $this->baseUrl !== '' ? $this->baseUrl . 'index.php?p=cikkek&honap=' . $month : '';
-        // A havi riport titkos linkje (belépés nélkül nyílik, továbbküldhető); a futás itt hozza létre, ha még nincs.
+        // A riport titkos linkje (belépés nélkül nyílik, továbbküldhető); a futás itt hozza létre, ha még nincs.
         $reportUrl = $dry ? '' : (new ReportLinks($this->db, $this->audit, $this->mailer, $this->baseUrl))->ensure($cid, $month, $userId)['url'];
-        $recipientName = '';
-        if (($first = Message::parseList($settings['to'])[0] ?? '') !== '') {
-            $recipientName = (string) $this->db->value('SELECT name FROM users WHERE email = ?', [$first]);
-        }
-        $by = array_count_values(array_column($arts, 'recommendation'));
-        $src = array_count_values(array_column($arts, 'source_name'));
-        arsort($src);
-        $facts = [
-            'ügyfél' => $client['name'],
-            'hónap' => $label,
-            'időszak' => Period::span($month),
-            'havi_cikkek_link' => $link !== '' ? $link : '(nincs link; hagyd ki)',
-            'havi_riport_link' => $reportUrl !== '' ? $reportUrl : '(nincs link; hagyd ki)',
-            'megszólított' => $recipientName !== '' ? $recipientName . ' (magyar névsorrend: a keresztnév az utolsó szó)' : '(ismeretlen; általános megszólítás)',
-            'vezetői_összefoglaló' => $report ? array_filter(['sorok' => json_decode((string) $report['summary_rows'], true) ?: [], 'bevezető' => (string) $report['details'], 'csoportok' => Summarizer::cleanSections(json_decode((string) ($report['sections'] ?? ''), true))]) : null,
-            'számok' => ['cikkek' => count($arts), 'javaslatok' => $by, 'források' => array_slice($src, 0, 8, true)],
-            'új_forrásból' => array_values(array_map(static fn ($r) => $r['source_name'] . ': ' . $r['title'], array_filter($arts, static fn ($r) => (int) $r['from_new_source'] === 1))),
-            'erősen_javasolt' => array_slice(array_values(array_map(static fn ($r) => $r['source_name'] . ': ' . $r['title'], array_filter($arts, static fn ($r) => $r['recommendation'] === 'Erősen javasolt'))), 0, 8),
+        $vars = [
+            '{megszólítás}' => $this->salutation($settings['to']),
+            '{ügyfél}' => (string) $client['name'],
+            '{időszak}' => Period::shortLabel($month),
+            '{dátumok}' => Period::span($month),
         ];
-        $system = "Te a(z) {$client['name']} havi sajtófigyelő levelét írod az ügyfélnek, magyarul, sima szövegként (nem HTML, nem Markdown: csillag és kettőskereszt nincs).\n"
-            . "Stílus és szerkezet:\n" . (($settings['style'] !== '' ? $settings['style'] : self::DEFAULT_STYLE)) . "\n"
-            . "Az időszakot a bevezetés után külön sorban írd ki, pontosan így: „Időszak: " . Period::span($month) . "”. A tárgyban is szerepeljen az időszak (pl. „Sajtófigyelés – " . Period::shortLabel($month) . "”).\n"
-            . "A havi_riport_link az interaktív havi riport (belépés nélkül megnyitható, továbbküldhető): egy rövid mondattal ajánld, a Havi cikkek link után.\n"
-            . "Formai szabályok: a felsorolás sorai „- ” kezdetűek; a linkeket változatlanul, külön sorba írd; csak a kapott adatokból dolgozz, ne találj ki számot vagy eseményt.\n"
-            . 'subject: rövid tárgy, benne a hónap (pl. „Sajtófigyelés – 2026. október”). body: a teljes levél a megszólítástól az aláírásig.';
-        $schema = ['type' => 'object', 'properties' => ['subject' => ['type' => 'string'], 'body' => ['type' => 'string']], 'required' => ['subject', 'body'], 'additionalProperties' => false];
-        $res = $this->claude->json($model, $system, json_encode($facts, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT), $schema, 'medium', 4000);
-        $subject = mb_substr(trim(str_replace(["\r", "\n"], ' ', (string) ($res['subject'] ?? ''))), 0, 255);
-        $body = trim(str_replace("\r\n", "\n", (string) ($res['body'] ?? '')));
-        if ($body !== '' && !str_contains($body, Period::span($month))) {
-            $body = self::withPeriod($body, Period::span($month));
-        }
-        if ($reportUrl !== '' && $body !== '' && !str_contains($body, $reportUrl)) {
-            $body = self::withReportLink($body, $reportUrl);
-        }
-        if ($subject === '' || $body === '') {
-            throw new \Xperion\Claude\ClaudeException('A Claude üres levelet adott vissza. Próbálja újra.');
-        }
-        $out = ['month' => $month, 'subject' => $subject, 'body' => $body, 'status' => 'jovahagyasra_var', 'model' => $model, 'saved' => false, 'notified' => 0, 'notice' => ''];
+        $html = self::fill($settings['template'], $vars + [
+            '{cikkek_link}' => $link !== '' ? self::a($link) : '',
+            '{riport_link}' => $reportUrl !== '' ? self::a($reportUrl) : '',
+            '{ai_szöveg}' => self::aiBlock($month, $report, $arts),
+        ]);
+        $subject = mb_substr(strtr($settings['subject'], $vars), 0, 255);
+        $body = MailHtml::toText($html);
+        $model = 'sablon';
+        $out = ['month' => $month, 'subject' => $subject, 'body' => $body, 'body_html' => $html, 'status' => 'jovahagyasra_var', 'model' => $model, 'saved' => false, 'notified' => 0, 'notice' => ''];
         if ($dry) {
             $out['notice'] = 'Szárazfuttatás: a levél nincs mentve, értesítés nem ment.';
             return $out;
         }
         $now = Database::now();
-        $this->db->run('INSERT INTO month_emails (client_id, month, subject, body, status, model, generated_at, edited_by, edited_at, error) VALUES (?, ?, ?, ?, \'jovahagyasra_var\', ?, ?, NULL, NULL, \'\')
-            ON DUPLICATE KEY UPDATE subject = VALUES(subject), body = VALUES(body), status = \'jovahagyasra_var\', model = VALUES(model), generated_at = VALUES(generated_at), edited_by = NULL, edited_at = NULL, error = \'\'', [$cid, $month, $subject, $body, $model, $now]);
+        $this->db->run('INSERT INTO month_emails (client_id, month, subject, body, body_html, status, model, generated_at, edited_by, edited_at, error) VALUES (?, ?, ?, ?, ?, \'jovahagyasra_var\', ?, ?, NULL, NULL, \'\')
+            ON DUPLICATE KEY UPDATE subject = VALUES(subject), body = VALUES(body), body_html = VALUES(body_html), status = \'jovahagyasra_var\', model = VALUES(model), generated_at = VALUES(generated_at), edited_by = NULL, edited_at = NULL, error = \'\'', [$cid, $month, $subject, $body, $html, $model, $now]);
         $this->audit->add($cid, $userId, 'Havi e-mail elkészült', $month . ' · ' . $subject);
         $out['saved'] = true;
         $out['sent'] = false;
@@ -203,15 +206,15 @@ final class EmailService
         }
         if ($notify) {
             [$out['notified'], $n] = $out['sent']
-                ? $this->notifyOperators($cid, (string) $client['name'], $month, $subject, $body, (string) ($this->row($cid, $month)['sent_to'] ?? ''))
-                : $this->notifyOperators($cid, (string) $client['name'], $month, $subject, $body);
+                ? $this->notifyOperators($cid, (string) $client['name'], $month, $subject, $html, (string) ($this->row($cid, $month)['sent_to'] ?? ''))
+                : $this->notifyOperators($cid, (string) $client['name'], $month, $subject, $html);
             $out['notice'] = trim($out['notice'] . ' ' . $n);
         }
         return $out + ['generated_at' => $now];
     }
 
     /** @return array<string,mixed> */
-    public function update(Access $a, string $month, string $subject, string $body): array
+    public function update(Access $a, string $month, string $subject, string $body, ?string $html = null): array
     {
         $a->require('ops');
         $cid = $this->clientOf($a);
@@ -220,12 +223,13 @@ final class EmailService
             throw new \InvalidArgumentException('Az elküldött levél nem módosítható.');
         }
         $subject = mb_substr(trim(str_replace(["\r", "\n"], ' ', $subject)), 0, 255);
-        $body = trim(str_replace("\r\n", "\n", $body));
+        $clean = $html !== null ? MailHtml::sanitize($html) : MailHtml::fromText(trim(str_replace("\r\n", "\n", $body)));
+        $body = MailHtml::toText($clean);
         if ($subject === '' || $body === '') {
             throw new \InvalidArgumentException('A tárgy és a szöveg nem lehet üres.');
         }
-        $this->db->run("UPDATE month_emails SET subject = ?, body = ?, edited_by = ?, edited_at = ?, status = IF(status = 'hiba', 'jovahagyasra_var', status) WHERE client_id = ? AND month = ? AND status IN ('jovahagyasra_var','hiba')",
-            [$subject, $body, $a->userId(), Database::now(), $cid, $month]);
+        $this->db->run("UPDATE month_emails SET subject = ?, body = ?, body_html = ?, edited_by = ?, edited_at = ?, status = IF(status = 'hiba', 'jovahagyasra_var', status) WHERE client_id = ? AND month = ? AND status IN ('jovahagyasra_var','hiba')",
+            [$subject, $body, $clean, $a->userId(), Database::now(), $cid, $month]);
         $this->audit->add($cid, $a->userId(), 'Havi e-mail szerkesztve', $month . ' · ' . $subject);
         return $this->row($cid, $month) ?? [];
     }
@@ -238,8 +242,9 @@ final class EmailService
         $row = $this->row($cid, $month) ?? throw new \InvalidArgumentException('Ehhez a hónaphoz még nincs levél.');
         $me = (string) $this->db->value('SELECT email FROM users WHERE id = ?', [$a->userId()]);
         $s = $this->settings($cid);
-        $note = "[Teszt: ez a levél csak Önnek ment ki. Élesben a címzett: " . ($s['to'] !== '' ? $s['to'] : 'nincs megadva') . ($s['cc'] !== '' ? ', másolat: ' . $s['cc'] : '') . ".]\n\n";
-        $this->mailer->send(new Message([$me], '[Teszt] ' . $row['subject'], $note . $row['body'], TextToHtml::convert($note . $row['body'])));
+        $note = "[Teszt: ez a levél csak Önnek ment ki. Élesben a címzett: " . ($s['to'] !== '' ? $s['to'] : 'nincs megadva') . ($s['cc'] !== '' ? ', másolat: ' . $s['cc'] : '') . ".]";
+        $html = '<p><em>' . htmlspecialchars($note, ENT_QUOTES, 'UTF-8') . '</em></p>' . $row['body_html'];
+        $this->mailer->send(new Message([$me], '[Teszt] ' . $row['subject'], $note . "\n\n" . $row['body'], MailHtml::email($html)));
         $this->audit->add($cid, $a->userId(), 'Havi e-mail: teszt', $month . ' → ' . $me);
         return $me;
     }
@@ -271,7 +276,7 @@ final class EmailService
         if (!$this->mailer->configured()) {
             throw new MailException('Az e-mail-küldés nincs beállítva: ' . $this->mailerProblem() . '. A levél nem ment el.');
         }
-        $message = new Message($to, $row['subject'], $row['body'], TextToHtml::convert($row['body']), $cc);
+        $message = new Message($to, $row['subject'], $row['body'], MailHtml::email($row['body_html']), $cc);
         // Zárolás állapotváltással: csak egy kérés küldheti el (a 15 percnél régebbi, félbemaradt küldés újrapróbálható).
         $now = Database::now();
         $locked = $this->db->run("UPDATE month_emails SET status = 'kuldes', sent_at = ?, sent_by = ?, error = '' WHERE client_id = ? AND month = ?
@@ -299,7 +304,7 @@ final class EmailService
     }
 
     /** @return array{0:int, 1:string} értesített címek száma, megjegyzés */
-    private function notifyOperators(int $cid, string $clientName, string $month, string $subject, string $body, string $sentTo = ''): array
+    private function notifyOperators(int $cid, string $clientName, string $month, string $subject, string $html, string $sentTo = ''): array
     {
         if (!$this->mailer->configured()) {
             return [0, 'Értesítés nem ment: az e-mail-küldés nincs beállítva (' . $this->mailerProblem() . ').'];
@@ -309,13 +314,13 @@ final class EmailService
             return [0, 'Nincs aktív üzemeltető, akit értesíteni lehetne.'];
         }
         $link = $this->baseUrl !== '' ? $this->baseUrl . 'index.php?p=vezerlo' : 'a Vezérlőpulton';
-        $text = $sentTo !== ''
-            ? "A(z) {$clientName} " . self::monthLabel($month) . " levele automatikusan elment (jóváhagyás nélkül; az Ügyfelek oldal Havi e-mail fülén kapcsolható ki).\n\nCímzett: {$sentTo}\n\nMásolat\nTárgy: {$subject}\n\n{$body}"
-            : "Elkészült a(z) {$clientName} " . self::monthLabel($month) . " levele. Az ügyfél még nem kapta meg.\n\n"
-            . "Jóváhagyás vagy szerkesztés: {$link}\n(Vezérlőpult → Havi e-mail az ügyfélnek → Jóváhagyom, mehet)\n\n"
-            . "Előnézet\nTárgy: {$subject}\n\n{$body}";
+        $head = $sentTo !== ''
+            ? ["A(z) {$clientName} " . self::monthLabel($month) . " levele automatikusan elment (jóváhagyás nélkül; az Ügyfelek oldal Havi e-mail fülén kapcsolható ki).", "Címzett: {$sentTo}", 'Másolat · Tárgy: ' . $subject]
+            : ["Elkészült a(z) {$clientName} " . self::monthLabel($month) . ' levele. Az ügyfél még nem kapta meg.', "Jóváhagyás vagy szerkesztés: {$link} (Vezérlőpult → Havi e-mail az ügyfélnek → Jóváhagyom, mehet)", 'Előnézet · Tárgy: ' . $subject];
+        $headHtml = implode('', array_map(static fn ($l) => '<p>' . preg_replace('~https?://\S+~', '<a href="$0">$0</a>', htmlspecialchars($l, ENT_QUOTES, 'UTF-8')) . '</p>', $head)) . '<hr>';
+        $text = implode("\n\n", $head) . "\n\n" . MailHtml::toText($html);
         try {
-            $this->mailer->send(new Message($ops, ($sentTo !== '' ? 'Elküldve: ' : 'Jóváhagyásra vár: ') . $subject, $text, TextToHtml::convert($text)));
+            $this->mailer->send(new Message($ops, ($sentTo !== '' ? 'Elküldve: ' : 'Jóváhagyásra vár: ') . $subject, $text, MailHtml::email(MailHtml::sanitize($headHtml) . $html)));
             return [count($ops), 'Értesítés elküldve: ' . implode(', ', $ops) . '.'];
         } catch (\Throwable $e) {
             $this->audit->add($cid, null, 'Havi e-mail: értesítés sikertelen', $e->getMessage());
@@ -324,33 +329,96 @@ final class EmailService
     }
 
     /** @return array<string,mixed>|null */
-    /** Ha a generált levélből kimaradt az időszak, a megszólítás (első bekezdés) után kerül be. */
-    public static function withPeriod(string $body, string $span): string
+    /** A sablon kitöltése: a helyőrzők szöveges értéke escape-elve, a linkek és az AI-rész kész HTML. @param array<string,string> $vars */
+    public static function fill(string $template, array $vars): string
     {
-        $parts = preg_split('/\n{2,}/', $body) ?: [$body];
-        array_splice($parts, min(1, count($parts)), 0, ['Időszak: ' . $span]);
-        return implode("\n\n", $parts);
+        $html = MailHtml::sanitize($template);
+        $safe = [];
+        foreach ($vars as $k => $v) {
+            $isHtml = in_array($k, ['{cikkek_link}', '{riport_link}', '{ai_szöveg}'], true);
+            $safe[htmlspecialchars($k, ENT_QUOTES, 'UTF-8')] = $isHtml ? $v : htmlspecialchars($v, ENT_QUOTES, 'UTF-8');
+        }
+        // a blokkszintű AI-rész nem maradhat bekezdésben
+        $ai = $safe['{ai_szöveg}'] ?? null;
+        if ($ai !== null) {
+            $html = str_replace('<p>{ai_szöveg}</p>', $ai, $html);
+        }
+        return strtr($html, $safe);
     }
 
-    /** Ha a generált levélből kimaradt a riport linkje, az aláírás elé kerül. */
-    public static function withReportLink(string $body, string $url): string
+    private static function a(string $url): string
     {
-        $add = "Az interaktív havi riport belépés nélkül is megnyitható, és továbbküldhető:\n" . $url;
-        $parts = preg_split('/\n{2,}/', $body) ?: [$body];
-        if (count($parts) > 1) {
-            array_splice($parts, count($parts) - 1, 0, [$add]);
-            return implode("\n\n", $parts);
+        $u = htmlspecialchars($url, ENT_QUOTES, 'UTF-8');
+        return '<a href="' . $u . '">' . $u . '</a>';
+    }
+
+    /**
+     * Az elválasztóvonal alatti rész: a vezetői összefoglalóból (a Claude írta a futáskor) fő téma, újdonságok, tények,
+     * trendek, az erősen javasolt cikkek, majd a számok. Fontos részek félkövérrel.
+     *
+     * @param array<string,mixed>|null $report @param list<array<string,mixed>> $arts
+     */
+    public static function aiBlock(string $month, ?array $report, array $arts): string
+    {
+        $e = static fn (string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
+        $unit = Period::isWeek($month) ? 'A hét' : 'A hónap';
+        $items = [];
+        $topic = trim((string) ($report['topic'] ?? ''));
+        $lead = trim((string) ($report['details'] ?? ''));
+        if ($topic !== '') {
+            $items[] = ['Fő téma', $topic];
+        } elseif ($lead !== '') {
+            $items[] = ['Összefoglaló', $lead];
         }
-        return $body . "\n\n" . $add;
+        $label = ['Újdonságok' => 'Újdonság', 'Tények, számok' => 'Tény', 'Trendek' => 'Trend'];
+        foreach (Summarizer::cleanSections(json_decode((string) ($report['sections'] ?? ''), true)) as $sec) {
+            foreach ($sec['points'] as $pt) {
+                $items[] = [$label[$sec['title']] ?? $sec['title'], $pt];
+            }
+        }
+        $strong = array_map(static fn ($r) => trim((string) $r['source_name'] . ' – ' . (string) $r['title'], ' –'), array_filter($arts, static fn ($r) => $r['recommendation'] === 'Erősen javasolt'));
+        if ($strong) {
+            $items[] = ['Erősen javasolt cikkek', implode('; ', array_slice(array_values($strong), 0, 8))];
+        }
+        $out = '';
+        if ($items) {
+            $out .= '<p><strong>' . $unit . ' főbb megállapításai:</strong></p><ul>'
+                . implode('', array_map(static fn ($i) => '<li><strong>' . $e($i[0]) . ':</strong> ' . $e($i[1]) . '</li>', $items)) . '</ul>';
+        }
+        $by = array_count_values(array_column($arts, 'recommendation'));
+        $src = array_count_values(array_map(static fn ($r) => (string) $r['source_name'] !== '' ? (string) $r['source_name'] : 'Ismeretlen forrás', $arts));
+        arsort($src);
+        $nums = [['Cikkek', (string) count($arts)]];
+        foreach (['Erősen javasolt', 'Javasolt', 'Nem javasolt'] as $k) {
+            $nums[] = [$k, (string) (($by[$k] ?? 0) + ($k === 'Nem javasolt' ? ($by['Nem javasolt (már fent)'] ?? 0) : 0))];
+        }
+        if ($src) {
+            $nums[] = ['Források', implode(', ', array_map(static fn ($n, $c) => $n . ' ' . $c, array_keys(array_slice($src, 0, 5, true)), array_slice($src, 0, 5, true)))];
+        }
+        $out .= '<p><strong>' . $unit . ' számai:</strong></p><ul>' . implode('', array_map(static fn ($n) => '<li><strong>' . $e($n[0]) . ':</strong> ' . $e($n[1]) . '</li>', $nums)) . '</ul>';
+        return $out;
+    }
+
+    /** Megszólítás: az első címzett keresztneve (magyar névsorrend: az utolsó szó), ha van fiókja; különben „Kollégák”. */
+    private function salutation(string $to): string
+    {
+        $first = Message::parseList($to)[0] ?? '';
+        $name = $first !== '' ? trim((string) $this->db->value('SELECT name FROM users WHERE email = ?', [$first])) : '';
+        if ($name === '') {
+            return 'Kollégák';
+        }
+        $parts = preg_split('/\s+/u', $name) ?: [$name];
+        return (string) end($parts);
     }
 
     private function row(int $cid, string $month): ?array
     {
-        $r = $this->db->one('SELECT e.month, e.subject, e.body, e.status, e.model, e.generated_at, e.edited_at, e.sent_at, e.sent_to, e.error, u.name AS edited_by_name
+        $r = $this->db->one('SELECT e.month, e.subject, e.body, e.body_html, e.status, e.model, e.generated_at, e.edited_at, e.sent_at, e.sent_to, e.error, u.name AS edited_by_name
             FROM month_emails e LEFT JOIN users u ON u.id = e.edited_by WHERE e.client_id = ? AND e.month = ?', [$cid, $month]);
         if ($r === null) {
             return null;
         }
+        $r['body_html'] = trim((string) ($r['body_html'] ?? '')) !== '' ? (string) $r['body_html'] : MailHtml::fromText((string) $r['body']);
         $r['status_label'] = self::STATUS[$r['status']] ?? $r['status'];
         foreach (['generated_at', 'edited_at', 'sent_at'] as $k) {
             $r[$k . '_hu'] = $r[$k] ? View::dateHu((string) $r[$k]) : '';

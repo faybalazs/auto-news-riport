@@ -1857,3 +1857,25 @@ td .dec-cell, td .dec-cell .select { min-width: 0; }
 .collect-body .acts-row { align-items: center; }
 .collect-note { margin: 0; }
 
+
+/* ---- X.19 Formázó szerkesztő és levél-előnézet (0.23.0) ---- */
+.rte { border: 1px solid var(--field-border, var(--border-control)); border-radius: 10px; background: var(--surface); overflow: hidden; }
+.rte:focus-within { border-color: var(--accent); box-shadow: 0 0 0 2px var(--color-focus, var(--focus)); }
+.rte-bar { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; padding: 6px; border-bottom: 1px solid var(--border); background: var(--surface-subtle); }
+.rte-btn { min-height: 34px; padding: 0 10px; border: 1px solid transparent; border-radius: 7px; background: transparent; color: var(--text); font: 600 13px var(--font, inherit); cursor: pointer; }
+.rte-btn:hover { background: var(--surface); border-color: var(--border); }
+.rte-btn[aria-pressed='true'] { background: var(--accent-subtle, var(--surface)); border-color: var(--accent); }
+.rte-ph { width: auto; min-width: 0; max-width: 100%; height: 34px; min-height: 34px; margin-left: auto; font-size: 12px; }
+.rte-area { min-height: 220px; max-height: 60vh; overflow: auto; padding: 14px; font-size: 14px; line-height: 1.55; color: var(--text); outline: none; }
+.rte-area p, .mail-preview .mail-body p { margin: 0 0 10px; }
+.rte-area ul, .rte-area ol, .mail-preview .mail-body ul, .mail-preview .mail-body ol { margin: 0 0 10px; padding-left: 22px; }
+.rte-area li, .mail-preview .mail-body li { margin: 0 0 4px; }
+.rte-area hr, .mail-preview .mail-body hr { border: 0; border-top: 1px solid var(--border-strong, var(--border)); margin: 14px 0; }
+.rte-area a, .mail-preview .mail-body a { color: var(--accent-text); overflow-wrap: anywhere; }
+.mail-preview .mail-body { white-space: normal; }
+.field-label { display: block; margin-bottom: 6px; font-size: var(--fs-2xs); font-weight: 700; color: var(--text); }
+@media (pointer: coarse) { .rte-btn, .rte-ph { min-height: 44px; height: 44px; } }
+.cd-form .field-wide, .cd-form > .acts-row { grid-column: 1 / -1; }
+/* a .field em (mezőcímke-jelzés) szabálya ne hasson a szerkesztett szövegre */
+.rte-area em, .mail-preview .mail-body em { float: none; display: inline; font-style: italic; font-size: inherit; font-weight: inherit; color: inherit; }
+
