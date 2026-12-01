@@ -56,7 +56,7 @@ const UI = {
   stuck: T('Ha elakad', 'If you get stuck'),
   enlarge: T('Kép megnyitása teljes méretben', 'Open full-size image'),
   copyright: T('© 2026 Auris Dynamics Zrt. Minden jog fenntartva.', '© 2026 Auris Dynamics Zrt. All rights reserved.'),
-  footerMeta: T('Felhasználói kézikönyv 1.4.1 · Sajtófigyelés 0.20.1 · 2026. 11. 08.', 'User manual 1.1'),
+  footerMeta: T('Felhasználói kézikönyv 1.5 · Sajtófigyelés 0.21.0 · 2026. 12. 01.', 'User manual 1.1'),
 };
 
 const SHOT = 'Képernyőkép';
@@ -126,7 +126,7 @@ const SURFACES = {
       { type: 'h3', id: 'a-flow', text: 'A havi munka menete' },
       { type: 'important', text: 'A cikkdöntés, a weboldalra feltöltés és a LinkedIn-közzététel **külön lépés**. A Mehet döntés önmagában nem tesz ki semmit a weboldalra, és a poszt jóváhagyása sem jelenti a LinkedInen való megjelenést.' },
       { type: 'steps', items: [
-        { t: 'Havi lista.', d: 'Minden hónap elején a havi futás begyűjti a figyelt források cikkeit, a Claude értékeli őket, és elkészül a vezetői összefoglaló.' },
+        { t: 'Gyűjtés (havonta vagy hetente).', d: 'Az időzítés szerint (havonta vagy hetente) a rendszer begyűjti az előző időszak cikkeit, a Claude értékeli őket, és elkészül a vezetői összefoglaló, a riport és a levél. Kézzel is lekérhető az Áttekintés oldal Cikkgyűjtés kártyáján.' },
         { t: 'Döntés.', d: 'Az ügyfél-adminisztrátor a Havi cikkek oldalon cikkenként dönt: Mehet, LinkedIn poszt vagy Nem kell.' },
         { t: 'Feltöltés a weboldalra.', d: 'A Mehet cikkek magyar és angol ajánlóként kerülnek a weboldalra: az óránkénti futás magától, vagy kézzel a Feltöltés élesben gombbal. Utána Publikálva állapotúak.' },
         { t: 'Poszt készítése.', d: 'A LinkedIn poszt jelölésű cikkekből és a posztötletekből a Claude a Posztszabályok szerint posztot ír képpel. A kész poszt jóváhagyásra kerül.' },
@@ -180,6 +180,15 @@ const SURFACES = {
         ] },
         { type: 'warning', text: 'Az újragenerálás felülírja a korábbi összefoglalót. A régi szöveg nem állítható vissza.' },
         { type: 'p', text: 'Ha egy hónaphoz még nincs összefoglaló (például a Google Sheetből átvett hónapoknál), az Összefoglaló készítése gombbal elkészíthető.' },
+        { type: 'h3', id: 'a-ov-collect', text: 'Cikkgyűjtés és időzítés' },
+        { type: 'p', text: 'A Cikkgyűjtés kártya mutatja, milyen gyakran készül összesítés, mi volt az utolsó feldolgozott időszak, és mikor lesz a következő. Az időszak egy hónap vagy egy hét (hétfőtől vasárnapig), az ügyfél időzítése szerint.' },
+        { type: 'steps', items: [
+          { t: 'Időzítés beállítása.', d: 'Az Időzítés gomb ablakában válassza ki: Havonta (a hónap hányadik napján, 1–28) vagy Hetente (a hét melyik napján). A gyűjtés a választott napon 6:00-kor indul, és mindig az előző, lezárt időszakot dolgozza fel. Mentés után a kártya az új időzítést mutatja.' },
+          { t: 'Kézi lekérés.', d: 'Az Új időszak lekérése most gomb a legutóbbi lezárt, még fel nem dolgozott időszakot gyűjti be azonnal. A megerősítés után 2–10 perc; ne zárja be az oldalt. Ha minden lezárt időszak elkészült, a gomb nem aktív.' },
+          { t: 'A levél.', d: 'A gyűjtés után elkészül az ügyfélnek szóló levél az időszakkal és a riport linkjével. A levél jóváhagyásra vár; az ügyfél csak az üzemeltető jóváhagyása után kapja meg.' },
+        ] },
+        { type: 'figure', label: SHOT, caption: 'Áttekintés — Cikkgyűjtés: időzítés, utolsó és következő időszak, kézi lekérés', src: 'img/32.webp', w: 1200, h: 750 },
+        { type: 'warning', text: 'Egy lekérés a cikkek számától függően kb. 0,5–2 USD Claude-költséggel jár. Hetente kisebb tételekben, de gyakrabban.' },
         { type: 'h3', id: 'a-ov-share', text: 'Mentés PDF-be és küldés e-mailben' },
         { type: 'steps', items: [
           { t: 'Mentés PDF-be.', d: 'Az összefoglaló paneljének PDF gombja új ablakban nyomtatható nézetet nyit. Ott a Nyomtatás / mentés PDF-be gomb után a nyomtatóválasztóban a Mentés PDF-ként a célállomás. iPaden: Megosztás → Nyomtatás, majd a megosztás gombbal menthető a Fájlokba.' },
@@ -189,6 +198,8 @@ const SURFACES = {
         fig('Vezetői összefoglaló küldése — címzett, másolat és kísérőszöveg'),
         fig('Áttekintés — a hónap számai: cikkek, erősen javasolt, Mehet és LinkedIn poszt jelölés, előző hónaphoz mérve'),
         stuck([
+          ['Nem indult el magától a gyűjtés?', 'Az időzített gyűjtés csak Aktív állapotú ügyfélnél fut; ezt a kártya jelzi. Az óránkénti futás indítja: ha az nem fut a tárhelyen, az üzemeltető tud segíteni. Addig kézzel is lekérhető.'],
+          ['Nem látszik az Időzítés vagy az Új időszak lekérése gomb?', 'Ezek csak ügyfél-adminisztrátornak és az üzemeltetőnek jelennek meg.'],
           ['Nem látszik az Újragenerálás vagy a Küldés gomb?', 'A gombok csak ügyfél-adminisztrátornak és az üzemeltetőnek jelennek meg. A PDF mindenkinek elérhető.'],
           ['Hibaüzenet jelenik meg az újragenerálásnál?', 'Az üzenet megnevezi az okot. Ismétlődő hiba esetén az üzemeltető tud segíteni.'],
         ]),
@@ -228,6 +239,7 @@ const SURFACES = {
       { id: 'a-report', title: 'Havi riport', summary: 'Interaktív riport a hónapról, titkos linkkel, továbbküldhetően.', heading: 'Havi riport', blocks: [
         { type: 'p', text: 'A Havi riport a hónap cikkeit, döntéseit és összefoglalóját egy látványos, görgethető oldalon mutatja: a hónap egy percben, összefoglaló, megoszlások, idővonal napról napra, és ami most döntésre vár. A riport titkos linkkel, belépés nélkül nyílik, ezért a cég vezetőinek is továbbküldhető. Megnyitáskor mindig a friss adatokból készül: ha közben döntés születik, a riport már azt mutatja.' },
         who('Megnyitni és a linket kimásolni mindenki tudja, aki az ügyfelet látja. E-mailben küldeni és új linket kérni az ügyfél-adminisztrátor és az üzemeltető tud.'),
+        { type: 'tip', label: 'Heti időzítésnél', text: 'Ha az ügyfél hetente kap összesítést, a riport egy hétről szól (például „A 48. hét egy percben”): az idővonal a hét hét napját mutatja, az összevetés az előző héthez készül.' },
         { type: 'h3', id: 'a-rep-open', text: 'Megnyitás és továbbküldés' },
         { type: 'steps', items: [
           { t: 'A Havi cikkek oldal Havi riport panelje.', d: 'A panel a két felső kártya (Vezetői összefoglaló, Feltöltés a weboldalra) alatt van, és a lap tetején választott hónap riportját mutatja. Itt látszik a riport címe.' },
