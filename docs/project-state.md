@@ -1,6 +1,6 @@
 # Projektállapot
 
-- **Frissítve:** 2026-12-01 (kiadás: 0.22.0)
+- **Frissítve:** 2026-12-01 (kiadás: 0.23.0)
 - **Forrás:** felhasználói közlés (claude.ai chat), a jóváhagyott specifikáció ([product.md](product.md)) és a repó kódja.
 
 ## Cél
@@ -33,6 +33,7 @@ Az eddig kézzel, chatben végzett havi sajtófigyelés és LinkedIn-posztkész�
 | Havi riport: interaktív riportoldal titkos linkkel (belépés nélkül, mindig friss, továbbküldhető; `index.php?p=riport&t=`), linkpanel a Havi cikkek oldalon (megnyitás, linkmásolás, küldés e-mailben, új link), riportlink a havi e-mailben, „Fő téma” a vezetői összefoglalóban | megvalósított (0.20.0, áthelyezve és a link javítva: 0.20.1); 0.20.0-ban élesben a `riport.php` link „oldal nem található” hibát adott; ellenőrzött PHPUnit-tal és böngészőben (helyi tesztoldal, belépés nélkül, telefon, sötét mód); valódi Claude-dal, SMTP-vel és élesben nem ellenőrzött | felhasználói kérés (design: `docs/terv/riport-sablon-eredeti.html`), decisions 2026-11-08 |
 | Heti vagy havi időszak; időzítés és kézi lekérés az Áttekintés Cikkgyűjtés kártyáján (ügyféladmin, üzemeltető); időzített gyűjtés az óránkénti futással; időszak a levélben; heti riport | megvalósított (0.21.0); ellenőrzött PHPUnit-tal (heti gyűjtés helyettesített forrásokkal és Claude-dal) és böngészőben; élesben nem ellenőrzött | felhasználói kérés, decisions 2026-12-01 |
 | Automatikus küldés ügyfelenként (Ügyfelek → Havi e-mail; alapból ki) | megvalósított (0.22.0); PHPUnit és böngésző; élesben nem ellenőrzött | felhasználói kérés, decisions 2026-12-01 |
+| Levélsablon formázó szerkesztővel és helyőrzőkkel (Ügyfelek → Havi e-mail); AI-rész a vezetői összefoglalóból; formázott (HTML) levél; „ne válaszoljon” sor | megvalósított (0.23.0); PHPUnit és böngésző; valódi levelezőprogramban (Gmail, Outlook) nem ellenőrzött | felhasználói kérés, decisions 2026-12-01 |
 | Futások állapota a Vezérlőpulton (mi fut, mióta, melyik lépés; mentett eredmények); érthető hibaüzenet szerverhibánál is | megvalósított (0.10.3, 0.10.10); ellenőrzött PHPUnit-tal és böngészőből szimulált futással és hibákkal | – |
 
 ## Meglévő, repón kívüli elemek
@@ -71,6 +72,6 @@ Az eddig kézzel, chatben végzett havi sajtófigyelés és LinkedIn-posztkész�
 - Frissített ütemterv: [roadmap.md](roadmap.md).
 
 ## Következő lépések
-1. Felhasználó: a 0.22.0 telepítése; az Ügyfelek → Havi e-mail fülön a címzett ellenőrzése (Attila), a novemberi levél jóváhagyása a Vezérlőpulton; ha jó, az Automatikus küldés bekapcsolása. A tárhely cronjában az óránkénti futás meglétének ellenőrzése; az Ügyfelek oldalon az Xperion Aktív állapota.
+1. Felhasználó: a 0.23.0 telepítése; az Ügyfelek → Havi e-mail fülön a sablon átnézése (megszólítás, aláírás), a címzett (Attila) ellenőrzése; a Vezérlőpulton a novemberi levél újragenerálása vagy szerkesztése, **Teszt e-mail nekem**, majd jóváhagyás; ha jó, az Automatikus küldés bekapcsolása.
 2. Az Áttekintés Cikkgyűjtés kártyáján az időzítés beállítása (havonta vagy hetente); heti módot előbb egy tesztügyfélen érdemes kipróbálni.
 3. Éles próbák (korábbról): több cikkből készült poszt; **Új források keresése**; utána a pull request összevonása és az Actions-telepítés első futása.
