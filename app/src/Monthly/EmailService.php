@@ -88,8 +88,7 @@ final class EmailService
             return [];
         }
         $m = array_map(static fn ($r) => (string) $r['month'], $this->db->all('SELECT month FROM month_reports WHERE client_id = ? UNION SELECT DISTINCT month FROM articles WHERE client_id = ?', [$cid, $cid]));
-        rsort($m, SORT_STRING);
-        return $m;
+        return Period::sortDesc($m);
     }
 
     /** @return array<string,mixed>|null */
@@ -145,6 +144,7 @@ final class EmailService
         $facts = [
             'ügyfél' => $client['name'],
             'hónap' => $label,
+            'időszak' => Period::span($month),
             'havi_cikkek_link' => $link !== '' ? $link : '(nincs link; hagyd ki)',
             'havi_riport_link' => $reportUrl !== '' ? $reportUrl : '(nincs link; hagyd ki)',
             'megszólított' => $recipientName !== '' ? $recipientName . ' (magyar névsorrend: a keresztnév az utolsó szó)' : '(ismeretlen; általános megszólítás)',
@@ -155,6 +155,7 @@ final class EmailService
         ];
         $system = "Te a(z) {$client['name']} havi sajtófigyelő levelét írod az ügyfélnek, magyarul, sima szövegként (nem HTML, nem Markdown: csillag és kettőskereszt nincs).\n"
             . "Stílus és szerkezet:\n" . (($settings['style'] !== '' ? $settings['style'] : self::DEFAULT_STYLE)) . "\n"
+            . "Az időszakot a bevezetés után külön sorban írd ki, pontosan így: „Időszak: " . Period::span($month) . "”. A tárgyban is szerepeljen az időszak (pl. „Sajtófigyelés – " . Period::shortLabel($month) . "”).\n"
             . "A havi_riport_link az interaktív havi riport (belépés nélkül megnyitható, továbbküldhető): egy rövid mondattal ajánld, a Havi cikkek link után.\n"
             . "Formai szabályok: a felsorolás sorai „- ” kezdetűek; a linkeket változatlanul, külön sorba írd; csak a kapott adatokból dolgozz, ne találj ki számot vagy eseményt.\n"
             . 'subject: rövid tárgy, benne a hónap (pl. „Sajtófigyelés – 2026. október”). body: a teljes levél a megszólítástól az aláírásig.';
@@ -162,6 +163,9 @@ final class EmailService
         $res = $this->claude->json($model, $system, json_encode($facts, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT), $schema, 'medium', 4000);
         $subject = mb_substr(trim(str_replace(["\r", "\n"], ' ', (string) ($res['subject'] ?? ''))), 0, 255);
         $body = trim(str_replace("\r\n", "\n", (string) ($res['body'] ?? '')));
+        if ($body !== '' && !str_contains($body, Period::span($month))) {
+            $body = self::withPeriod($body, Period::span($month));
+        }
         if ($reportUrl !== '' && $body !== '' && !str_contains($body, $reportUrl)) {
             $body = self::withReportLink($body, $reportUrl);
         }
@@ -291,6 +295,14 @@ final class EmailService
     }
 
     /** @return array<string,mixed>|null */
+    /** Ha a generált levélből kimaradt az időszak, a megszólítás (első bekezdés) után kerül be. */
+    public static function withPeriod(string $body, string $span): string
+    {
+        $parts = preg_split('/\n{2,}/', $body) ?: [$body];
+        array_splice($parts, min(1, count($parts)), 0, ['Időszak: ' . $span]);
+        return implode("\n\n", $parts);
+    }
+
     /** Ha a generált levélből kimaradt a riport linkje, az aláírás elé kerül. */
     public static function withReportLink(string $body, string $url): string
     {
@@ -324,13 +336,11 @@ final class EmailService
 
     private static function checkMonth(string $month): void
     {
-        if (!preg_match('/^\d{2}(0[1-9]|1[0-2])$/', $month)) {
-            throw new \InvalidArgumentException('Érvénytelen hónap.');
-        }
+        Period::check($month);
     }
 
     public static function monthLabel(string $month): string
     {
-        return View::monthHu(new \DateTimeImmutable(sprintf('20%s-%s-01', substr($month, 0, 2), substr($month, 2, 2))));
+        return Period::label($month);
     }
 }

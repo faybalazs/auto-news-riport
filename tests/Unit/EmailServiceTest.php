@@ -72,6 +72,8 @@ final class EmailServiceTest extends DbTestCase
         $facts = json_decode($req['messages'][0]['content'], true);
         self::assertSame('https://app.test/index.php?p=cikkek&honap=2610', $facts['havi_cikkek_link']);
         self::assertSame(['Acrelec: Kiosk ordering'], $facts['új_forrásból']);
+        self::assertSame('2026. október 1–31.', $facts['időszak']);
+        self::assertStringContainsString("\n\nIdőszak: 2026. október 1–31.\n\n", $this->svc->get($this->op(), '2610')['body'], 'ha a Claude kihagyja, az időszak a megszólítás után bekerül');
         self::assertMatchesRegularExpression('#^https://app\.test/index\.php\?p=riport&t=[A-Za-z0-9_-]{43}$#', $facts['havi_riport_link'], 'a havi riport titkos linkje a levél adatai között');
         self::assertStringContainsString($facts['havi_riport_link'], $this->svc->get($this->op(), '2610')['body'], 'ha a Claude kihagyja, a link akkor is bekerül a levélbe');
         self::assertStringContainsString('Balázs', $facts['megszólított'], 'a címzett neve a felhasználók közül');
