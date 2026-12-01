@@ -9,7 +9,7 @@ $cur = $access->client();
   <div class="table-wrap" id="clientTable"></div>
   <div class="pager" id="clientPager"></div>
 </div>
-<?php if ($cur): $ms = $cur ? $app->emails()->settings((int) $cur['id']) : ['to' => '', 'cc' => '', 'style' => '']; ?>
+<?php if ($cur): $ms = $cur ? $app->emails()->settings((int) $cur['id']) : ['to' => '', 'cc' => '', 'style' => '', 'auto' => false]; ?>
 <section class="panel client-detail" aria-labelledby="h-cd">
   <?php $cst = (string) ($cur['status'] ?? ''); $cstCls = ['aktiv' => 'b-success', 'beallitas' => 'b-warning', 'szunetel' => 'b-neutral'][$cst] ?? 'b-neutral'; $cstIc = ['aktiv' => 'check', 'beallitas' => 'clock', 'szunetel' => 'minus'][$cst] ?? 'info'; ?>
   <div class="client-detail-head"><div><span class="kicker">KIVÁLASZTOTT ÜGYFÉL</span><h2 id="h-cd"><?= $e($cur['name']) ?></h2><p>A sor ⋯ menüjéből válthat másik ügyfélre.</p></div><span class="badge <?= $cstCls ?>"><?= $ic($cstIc, 'icon') ?><?= $e($clientStatus[$cst] ?? $cst) ?></span></div>
@@ -63,6 +63,7 @@ $cur = $access->client();
       <div class="field"><label for="msTo">Címzett</label><input class="input" id="msTo" type="text" inputmode="email" autocomplete="off" placeholder="nev@ugyfel.hu" value="<?= $e($ms['to']) ?>"></div>
       <div class="field"><label for="msCc">Másolat <span class="opt">(nem kötelező; több cím vesszővel)</span></label><input class="input" id="msCc" type="text" inputmode="email" autocomplete="off" value="<?= $e($ms['cc']) ?>"></div>
       <div class="field"><label for="msStyle">A levél stílusa <span class="opt">(üresen az alapértelmezett)</span></label><textarea class="input" id="msStyle" rows="6" placeholder="<?= $e(\Xperion\Monthly\EmailService::DEFAULT_STYLE) ?>"><?= $e($ms['style']) ?></textarea><span class="help">A Claude ezt követi a levél megírásakor (hangnem, szerkezet, aláírás).</span></div>
+      <div class="field"><label class="choice"><input type="checkbox" id="msAuto"<?= !empty($ms['auto']) ? ' checked' : '' ?>> Automatikus küldés jóváhagyás nélkül</label><span class="help">Bekapcsolva a levél a gyűjtés után azonnal kimegy a Címzett és a Másolat címekre; Ön másolatként értesítést kap. Kikapcsolva (alapállapot) a levél a Vezérlőpulton jóváhagyásra vár.</span></div>
       <div class="acts-row"><button class="btn btn-secondary sm" type="button" id="msSave"<?= $cur ? '' : ' disabled' ?>><?= $ic('check') ?>Mentés</button></div>
     </div>
   </div>

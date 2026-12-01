@@ -25,7 +25,7 @@ PHP-alkalmazás saját felülettel és MySQL-adatbázissal (több ügyfélre): h
 - Kommunikáció magyarul. Kódazonosítók angolul, a felhasználónak és az ügyfélnek szóló szövegek (felület, e-mail, napló, README) magyarul.
 - Mielőtt sok kódot írsz, rövid tervet kérj jóvá. Kis pull requestekben dolgozz, rövid magyar összefoglalóval.
 - Titkok (`config.php`, API-kulcsok, tokenek, szolgáltatásfiók JSON, `.env`) soha nem kerülnek a repóba; csak `config.example.php` a változónevekkel.
-- Ügyfélnek e-mail csak a felhasználó jóváhagyása után megy, piszkozat nélkül. Cikk élesbe csak „Mehet” jelölés után kerül.
+- Ügyfélnek e-mail csak a felhasználó jóváhagyása után megy, piszkozat nélkül; kivétel, ha az ügyfélnél az üzemeltető bekapcsolta az **Automatikus küldés** kapcsolót (decisions 2026-12-01). Cikk élesbe csak „Mehet” jelölés után kerül.
 - Éles szerverre nem telepítesz. A kiadást a felhasználó indítja: GitHub → Actions → **Telepítés élesbe** (`.github/workflows/telepites.yml`, kézi), vagy ZIP a tárhely fájlkezelőjével. A munkafolyamatot te nem futtatod.
 
 ## Commitok (ebből készül a release notes és a kézikönyv-frissítés)

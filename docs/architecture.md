@@ -99,3 +99,5 @@ Minden webes kérés elején a `Migrator` lefuttatja a még hiányzó adatbázis
 **013_idoszak:** a `month` oszlopok (`articles`, `posts`, `month_reports`, `month_emails`, `deleted_articles`, `report_links`) `VARCHAR(7)`: havi `YYMM` vagy heti `YYWww` időszakkulcs. Az időzítés a `client_settings`-ben (`utemezes`, `utemezes_nap`).
 
 **Időzített gyűjtés:** az óránkénti futás elején (és a havi cronnál is) `App::runScheduled` minden Aktív ügyfélnél megnézi, esedékes-e a legutóbbi lezárt időszak; óránként legfeljebb egy ügyfelet dolgoz fel, szárazfuttatásban csak jelzi. A levél ezután is jóváhagyásra vár.
+
+**Automatikus küldés:** `client_settings.auto_kuldes` = `1` esetén `EmailService::generateForClient(..., autoSend: true)` (csak a gyűjtés utáni hívás) a mentés után azonnal elküldi a levelet (`sendRow`, felhasználó nélkül, naplóban „Havi e-mail automatikusan elküldve”), az üzemeltetők „Elküldve:” másolatot kapnak.

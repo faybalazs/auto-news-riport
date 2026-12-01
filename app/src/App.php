@@ -135,8 +135,8 @@ final class App
     {
         return new \Xperion\Monthly\MonthlyService($this->db(), $this->collector(), $this->claude(), $this->log(), $this->audit(), $this->storageDir . '/futas.lock',
             function (int $clientId, string $month, \Xperion\Task\TaskContext $ctx): void {
-                $r = $this->emails()->generateForClient($clientId, $month, false);
-                $ctx->done('Havi e-mail elkészült, jóváhagyásra vár: ' . $r['subject']);
+                $r = $this->emails()->generateForClient($clientId, $month, false, null, true, true);
+                $ctx->done(!empty($r['sent']) ? 'A levél automatikusan elment az ügyfélnek: ' . $r['subject'] : 'A levél elkészült, jóváhagyásra vár: ' . $r['subject']);
                 if ($r['notice'] !== '') {
                     $ctx->info($r['notice']);
                 }

@@ -17,7 +17,7 @@ Havonta automatikusan lefusson az Xperion (xperion.hu) sajtófigyelése, az ügy
 - **Futtatás:** PHP-alkalmazás a felhasználó saját szerverén (sunserver.hu), időzítve (cron a tárhely-vezérlőpultból).
 - **Adatforrás és vezérlőpult:** a meglévő Google Sheet. Az ügyfél közvetlenül a megosztott táblában dolgozik.
 - **Feltöltés:** a „Mehet” jelölésű cikkek **azonnal élesben** kerülnek fel (nem piszkozatként).
-- **E-mail az ügyfélnek:** soha nem piszkozat. A havi levél csak akkor megy ki, ha a felhasználó külön jóváhagyja (lásd 6.4). Jóváhagyás után a rendszer közvetlenül elküldi.
+- **E-mail az ügyfélnek:** soha nem piszkozat. A havi levél csak akkor megy ki, ha a felhasználó külön jóváhagyja (lásd 6.4). Jóváhagyás után a rendszer közvetlenül elküldi. **Módosítás, 2026-12-01 (felhasználói döntés):** ügyfelenként bekapcsolható az automatikus küldés (Ügyfelek → Havi e-mail); bekapcsolva a levél a gyűjtés után jóváhagyás nélkül kimegy, és az üzemeltető másolatot kap. Alapállapotban ki van kapcsolva.
 - **LinkedIn-közzététel:** nem automatikus. A posztot Emi (az Xperion munkatársa) másolja ki a felületről, és a LinkedIn saját ütemezőjével időzíti.
 
 ## 3. Szereplők

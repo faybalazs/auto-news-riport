@@ -287,7 +287,7 @@ try {
         })(),
         'emailteszt' => ['to' => $app->emails()->sendTest($access, $str('month'))],
         'emailkuldes' => ['email' => $app->emails()->approveAndSend($access, $str('month'))],
-        'emailbeallitas' => ['settings' => $app->emails()->saveSettings($access, $str('to'), $str('cc'), (string) ($in['style'] ?? ''))],
+        'emailbeallitas' => ['settings' => $app->emails()->saveSettings($access, $str('to'), $str('cc'), (string) ($in['style'] ?? ''), array_key_exists('auto', $in) ? !empty($in['auto']) : null)],
         default => throw new \InvalidArgumentException('Ismeretlen művelet.'),
     };
     Http::json($out);

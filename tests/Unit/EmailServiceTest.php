@@ -156,4 +156,47 @@ final class EmailServiceTest extends DbTestCase
         $body = EmailService::withReportLink("Kedves Attila!\n\nElkészült a lista.\n\nÜdvözlettel: a csapat", 'https://app.test/riport.php?t=x');
         self::assertSame("Kedves Attila!\n\nElkészült a lista.\n\nAz interaktív havi riport belépés nélkül is megnyitható, és továbbküldhető:\nhttps://app.test/riport.php?t=x\n\nÜdvözlettel: a csapat", $body);
     }
+
+    public function testAutoSendAfterRunOnlyWhenEnabled(): void
+    {
+        // kikapcsolva (alapállapot): a futás után jóváhagyásra vár, csak az üzemeltető kap értesítést
+        $this->svc->saveSettings($this->op(), 'attila@xperion.hu', '', '');
+        $r = $this->svc->generateForClient($this->x, '2610', false, null, true, true);
+        self::assertFalse($r['sent']);
+        self::assertSame('jovahagyasra_var', $this->svc->get($this->op(), '2610')['status']);
+        self::assertSame(['b@pelda.hu'], $this->mailer->sent[0]->to);
+
+        // bekapcsolva: azonnal kimegy az ügyfélnek, az üzemeltető „Elküldve:” másolatot kap
+        $this->db->run('DELETE FROM month_emails WHERE client_id = ?', [$this->x]);
+        $this->mailer->sent = [];
+        self::assertTrue($this->svc->saveSettings($this->op(), 'attila@xperion.hu', 'cc@xperion.hu', '', true)['auto']);
+        $r = $this->svc->generateForClient($this->x, '2610', false, null, true, true);
+        self::assertTrue($r['sent']);
+        $row = $this->svc->get($this->op(), '2610');
+        self::assertSame('elkuldve', $row['status']);
+        self::assertSame(['attila@xperion.hu'], $this->mailer->sent[0]->to);
+        self::assertSame(['cc@xperion.hu'], $this->mailer->sent[0]->cc);
+        self::assertStringStartsWith('Elküldve: ', $this->mailer->sent[1]->subject);
+        self::assertSame(['b@pelda.hu'], $this->mailer->sent[1]->to);
+        self::assertSame(1, (int) $this->db->value("SELECT COUNT(*) FROM audit_log WHERE action = 'Havi e-mail automatikusan elküldve'"));
+
+        // a Vezérlőpulton kézzel generált levél nem megy ki magától
+        $this->db->run('DELETE FROM month_emails WHERE client_id = ?', [$this->x]);
+        self::assertFalse($this->svc->generate($this->op(), '2610', false)['sent'] ?? false);
+        self::assertSame('jovahagyasra_var', $this->svc->get($this->op(), '2610')['status']);
+
+        // küldési hiba: jóváhagyásra/újraküldésre vár, nem vész el
+        $this->db->run('DELETE FROM month_emails WHERE client_id = ?', [$this->x]);
+        $this->mailer->fail = 'SMTP hiba';
+        $r = $this->svc->generateForClient($this->x, '2610', false, null, true, true);
+        self::assertFalse($r['sent']);
+        self::assertStringContainsString('Az automatikus küldés nem sikerült', $r['notice']);
+        self::assertSame('hiba', $this->svc->get($this->op(), '2610')['status']);
+    }
+
+    public function testAutoSendNeedsRecipient(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->svc->saveSettings($this->op(), '', '', '', true);
+    }
 }

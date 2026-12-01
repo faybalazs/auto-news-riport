@@ -53,15 +53,15 @@ final class EmailService
     /** @return array{to:string, cc:string, style:string} */
     public function settings(int $clientId): array
     {
-        $s = ['ugyfel_email' => '', 'ugyfel_cc' => '', 'email_stilus' => ''];
-        foreach ($this->db->all("SELECT name, value FROM client_settings WHERE client_id = ? AND name IN ('ugyfel_email','ugyfel_cc','email_stilus')", [$clientId]) as $r) {
+        $s = ['ugyfel_email' => '', 'ugyfel_cc' => '', 'email_stilus' => '', 'auto_kuldes' => ''];
+        foreach ($this->db->all("SELECT name, value FROM client_settings WHERE client_id = ? AND name IN ('ugyfel_email','ugyfel_cc','email_stilus','auto_kuldes')", [$clientId]) as $r) {
             $s[(string) $r['name']] = trim((string) $r['value']);
         }
-        return ['to' => $s['ugyfel_email'], 'cc' => $s['ugyfel_cc'], 'style' => $s['email_stilus']];
+        return ['to' => $s['ugyfel_email'], 'cc' => $s['ugyfel_cc'], 'style' => $s['email_stilus'], 'auto' => $s['auto_kuldes'] === '1'];
     }
 
     /** @return array{to:string, cc:string, style:string} */
-    public function saveSettings(Access $a, string $to, string $cc, string $style): array
+    public function saveSettings(Access $a, string $to, string $cc, string $style, ?bool $auto = null): array
     {
         $a->require('ops');
         $cid = $this->clientOf($a);
@@ -72,11 +72,18 @@ final class EmailService
         }
         $now = Database::now();
         $toList = Message::parseList($to);
-        foreach (['ugyfel_email' => implode(', ', $toList), 'ugyfel_cc' => implode(', ', array_diff(Message::parseList($cc), $toList)), 'email_stilus' => mb_substr(trim($style), 0, 3000)] as $k => $v) {
+        if ($auto === true && !$toList) {
+            throw new \InvalidArgumentException('Automatikus küldéshez adja meg a címzettet.');
+        }
+        $vals = ['ugyfel_email' => implode(', ', $toList), 'ugyfel_cc' => implode(', ', array_diff(Message::parseList($cc), $toList)), 'email_stilus' => mb_substr(trim($style), 0, 3000)];
+        if ($auto !== null) {
+            $vals['auto_kuldes'] = $auto ? '1' : '0';
+        }
+        foreach ($vals as $k => $v) {
             $this->db->run('INSERT INTO client_settings (client_id, name, value, updated_at) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE value = VALUES(value), updated_at = VALUES(updated_at)', [$cid, $k, $v, $now]);
         }
         $saved = $this->settings($cid);
-        $this->audit->add($cid, $a->userId(), 'Havi e-mail beállításai', 'Címzett: ' . ($saved['to'] !== '' ? $saved['to'] : '–') . ($saved['cc'] !== '' ? '; másolat: ' . $saved['cc'] : ''));
+        $this->audit->add($cid, $a->userId(), 'Havi e-mail beállításai', 'Címzett: ' . ($saved['to'] !== '' ? $saved['to'] : '–') . ($saved['cc'] !== '' ? '; másolat: ' . $saved['cc'] : '') . '; automatikus küldés: ' . ($saved['auto'] ? 'be' : 'ki'));
         return $saved;
     }
 
@@ -112,7 +119,7 @@ final class EmailService
      *
      * @return array<string,mixed> a levél adatai, plusz saved, notified, notice
      */
-    public function generateForClient(int $cid, string $month, bool $dry, ?int $userId = null, bool $notify = true): array
+    public function generateForClient(int $cid, string $month, bool $dry, ?int $userId = null, bool $notify = true, bool $autoSend = false): array
     {
         self::checkMonth($month);
         $existing = $this->row($cid, $month);
@@ -182,8 +189,23 @@ final class EmailService
             ON DUPLICATE KEY UPDATE subject = VALUES(subject), body = VALUES(body), status = \'jovahagyasra_var\', model = VALUES(model), generated_at = VALUES(generated_at), edited_by = NULL, edited_at = NULL, error = \'\'', [$cid, $month, $subject, $body, $model, $now]);
         $this->audit->add($cid, $userId, 'Havi e-mail elkészült', $month . ' · ' . $subject);
         $out['saved'] = true;
+        $out['sent'] = false;
+        // Automatikus küldés (ügyfelenként bekapcsolható; decisions 2026-12-01): a futás után jóváhagyás nélkül kimegy,
+        // az üzemeltető másolatként értesítést kap. Hiba vagy hiányzó címzett esetén a levél jóváhagyásra vár, mint eddig.
+        if ($autoSend && $settings['auto']) {
+            try {
+                $this->sendRow($cid, $month, null);
+                $out['sent'] = true;
+                $out['status'] = 'elkuldve';
+            } catch (\Throwable $e) {
+                $out['notice'] = 'Az automatikus küldés nem sikerült: ' . $e->getMessage() . ' A levél jóváhagyásra vár.';
+            }
+        }
         if ($notify) {
-            [$out['notified'], $out['notice']] = $this->notifyOperators($cid, (string) $client['name'], $month, $subject, $body);
+            [$out['notified'], $n] = $out['sent']
+                ? $this->notifyOperators($cid, (string) $client['name'], $month, $subject, $body, (string) ($this->row($cid, $month)['sent_to'] ?? ''))
+                : $this->notifyOperators($cid, (string) $client['name'], $month, $subject, $body);
+            $out['notice'] = trim($out['notice'] . ' ' . $n);
         }
         return $out + ['generated_at' => $now];
     }
@@ -230,8 +252,13 @@ final class EmailService
     public function approveAndSend(Access $a, string $month): array
     {
         $a->require('ops');
-        $cid = $this->clientOf($a);
-        $row = $this->row($cid, $month) ?? throw new \InvalidArgumentException('Ehhez a hónaphoz még nincs levél.');
+        return $this->sendRow($this->clientOf($a), $month, $a->userId());
+    }
+
+    /** A levél elküldése az ügyfél címzettjeinek (jóváhagyáskor, vagy automatikus küldésnél felhasználó nélkül). @return array<string,mixed> */
+    private function sendRow(int $cid, string $month, ?int $userId): array
+    {
+        $row = $this->row($cid, $month) ?? throw new \InvalidArgumentException('Ehhez az időszakhoz még nincs levél.');
         if ($row['status'] === 'elkuldve') {
             throw new \InvalidArgumentException('Ez a levél már elment: ' . View::dateHu((string) $row['sent_at']) . '.');
         }
@@ -248,7 +275,7 @@ final class EmailService
         // Zárolás állapotváltással: csak egy kérés küldheti el (a 15 percnél régebbi, félbemaradt küldés újrapróbálható).
         $now = Database::now();
         $locked = $this->db->run("UPDATE month_emails SET status = 'kuldes', sent_at = ?, sent_by = ?, error = '' WHERE client_id = ? AND month = ?
-            AND (status IN ('jovahagyasra_var','hiba') OR (status = 'kuldes' AND sent_at < ?))", [$now, $a->userId(), $cid, $month, gmdate('Y-m-d H:i:s', time() - 900)])->rowCount();
+            AND (status IN ('jovahagyasra_var','hiba') OR (status = 'kuldes' AND sent_at < ?))", [$now, $userId, $cid, $month, gmdate('Y-m-d H:i:s', time() - 900)])->rowCount();
         if ($locked !== 1) {
             throw new \InvalidArgumentException('A levél küldése már folyamatban van.');
         }
@@ -257,11 +284,11 @@ final class EmailService
             $this->mailer->send($message);
         } catch (\Throwable $e) {
             $this->db->run("UPDATE month_emails SET status = 'hiba', sent_at = NULL, error = ? WHERE client_id = ? AND month = ?", [mb_substr($e->getMessage(), 0, 1000), $cid, $month]);
-            $this->audit->add($cid, $a->userId(), 'Havi e-mail küldése sikertelen', $month . ' · ' . $e->getMessage());
+            $this->audit->add($cid, $userId, 'Havi e-mail küldése sikertelen', $month . ' · ' . $e->getMessage());
             throw new MailException('A levél nem ment el: ' . $e->getMessage());
         }
         $this->db->run("UPDATE month_emails SET status = 'elkuldve', sent_at = ?, sent_to = ? WHERE client_id = ? AND month = ?", [Database::now(), mb_substr($sentTo, 0, 1000), $cid, $month]);
-        $this->audit->add($cid, $a->userId(), 'Havi e-mail elküldve', $month . ' → ' . $sentTo);
+        $this->audit->add($cid, $userId, $userId === null ? 'Havi e-mail automatikusan elküldve' : 'Havi e-mail elküldve', $month . ' → ' . $sentTo);
         return $this->row($cid, $month) ?? [];
     }
 
@@ -272,7 +299,7 @@ final class EmailService
     }
 
     /** @return array{0:int, 1:string} értesített címek száma, megjegyzés */
-    private function notifyOperators(int $cid, string $clientName, string $month, string $subject, string $body): array
+    private function notifyOperators(int $cid, string $clientName, string $month, string $subject, string $body, string $sentTo = ''): array
     {
         if (!$this->mailer->configured()) {
             return [0, 'Értesítés nem ment: az e-mail-küldés nincs beállítva (' . $this->mailerProblem() . ').'];
@@ -282,11 +309,13 @@ final class EmailService
             return [0, 'Nincs aktív üzemeltető, akit értesíteni lehetne.'];
         }
         $link = $this->baseUrl !== '' ? $this->baseUrl . 'index.php?p=vezerlo' : 'a Vezérlőpulton';
-        $text = "Elkészült a(z) {$clientName} " . self::monthLabel($month) . " havi levele. Az ügyfél még nem kapta meg.\n\n"
+        $text = $sentTo !== ''
+            ? "A(z) {$clientName} " . self::monthLabel($month) . " levele automatikusan elment (jóváhagyás nélkül; az Ügyfelek oldal Havi e-mail fülén kapcsolható ki).\n\nCímzett: {$sentTo}\n\nMásolat\nTárgy: {$subject}\n\n{$body}"
+            : "Elkészült a(z) {$clientName} " . self::monthLabel($month) . " levele. Az ügyfél még nem kapta meg.\n\n"
             . "Jóváhagyás vagy szerkesztés: {$link}\n(Vezérlőpult → Havi e-mail az ügyfélnek → Jóváhagyom, mehet)\n\n"
             . "Előnézet\nTárgy: {$subject}\n\n{$body}";
         try {
-            $this->mailer->send(new Message($ops, 'Jóváhagyásra vár: ' . $subject, $text, TextToHtml::convert($text)));
+            $this->mailer->send(new Message($ops, ($sentTo !== '' ? 'Elküldve: ' : 'Jóváhagyásra vár: ') . $subject, $text, TextToHtml::convert($text)));
             return [count($ops), 'Értesítés elküldve: ' . implode(', ', $ops) . '.'];
         } catch (\Throwable $e) {
             $this->audit->add($cid, null, 'Havi e-mail: értesítés sikertelen', $e->getMessage());

@@ -687,9 +687,12 @@ if (APP.page === 'vezerlo' && $('#mailCard')){
   render();
 }
 if (APP.page === 'ugyfelek' && $('#msSave')){
+  let d0auto = $('#msAuto') ? $('#msAuto').checked : false;
   $('#msSave').addEventListener('click', async () => {
     const btn = $('#msSave'); busy(btn, true);
-    try { const d = await api('emailbeallitas', { to: $('#msTo').value, cc: $('#msCc').value, style: $('#msStyle').value }); $('#msTo').value = d.settings.to; $('#msCc').value = d.settings.cc; toast('A havi e-mail beállításai mentve.'); }
+    const auto = $('#msAuto') ? $('#msAuto').checked : false;
+    if (auto && !d0auto && !await confirmBox({ title:'Bekapcsolja az automatikus küldést?', body:'A levél a gyűjtés után jóváhagyás nélkül kimegy a megadott címzetteknek. Ellenőrizze a címzetteket; Ön másolatként értesítést kap.', confirm:'Bekapcsolás', cancel:'Mégse' })) { busy(btn, false); return; }
+    try { const d = await api('emailbeallitas', { to: $('#msTo').value, cc: $('#msCc').value, style: $('#msStyle').value, auto }); $('#msTo').value = d.settings.to; $('#msCc').value = d.settings.cc; d0auto = d.settings.auto; toast('A havi e-mail beállításai mentve' + (d.settings.auto ? '; az automatikus küldés be van kapcsolva.' : '.')); }
     catch(e){ toast(e.message, { type:'error' }); } finally { busy(btn, false); }
   });
 }
