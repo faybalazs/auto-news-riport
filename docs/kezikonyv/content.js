@@ -56,7 +56,7 @@ const UI = {
   stuck: T('Ha elakad', 'If you get stuck'),
   enlarge: T('Kép megnyitása teljes méretben', 'Open full-size image'),
   copyright: T('© 2026 Auris Dynamics Zrt. Minden jog fenntartva.', '© 2026 Auris Dynamics Zrt. All rights reserved.'),
-  footerMeta: T('Felhasználói kézikönyv 1.5 · Sajtófigyelés 0.21.0 · 2026. 12. 01.', 'User manual 1.1'),
+  footerMeta: T('Felhasználói kézikönyv 1.5.1 · Sajtófigyelés 0.22.0 · 2026. 12. 01.', 'User manual 1.1'),
 };
 
 const SHOT = 'Képernyőkép';
@@ -185,7 +185,7 @@ const SURFACES = {
         { type: 'steps', items: [
           { t: 'Időzítés beállítása.', d: 'Az Időzítés gomb ablakában válassza ki: Havonta (a hónap hányadik napján, 1–28) vagy Hetente (a hét melyik napján). A gyűjtés a választott napon 6:00-kor indul, és mindig az előző, lezárt időszakot dolgozza fel. Mentés után a kártya az új időzítést mutatja.' },
           { t: 'Kézi lekérés.', d: 'Az Új időszak lekérése most gomb a legutóbbi lezárt, még fel nem dolgozott időszakot gyűjti be azonnal. A megerősítés után 2–10 perc; ne zárja be az oldalt. Ha minden lezárt időszak elkészült, a gomb nem aktív.' },
-          { t: 'A levél.', d: 'A gyűjtés után elkészül az ügyfélnek szóló levél az időszakkal és a riport linkjével. A levél jóváhagyásra vár; az ügyfél csak az üzemeltető jóváhagyása után kapja meg.' },
+          { t: 'A levél.', d: 'A gyűjtés után elkészül az ügyfélnek szóló levél az időszakkal és a riport linkjével. A levél jóváhagyásra vár; az ügyfél csak az üzemeltető jóváhagyása után kapja meg. Ha az üzemeltető az ügyfélnél bekapcsolta az automatikus küldést, a levél jóváhagyás nélkül, azonnal kimegy.' },
         ] },
         { type: 'figure', label: SHOT, caption: 'Áttekintés — Cikkgyűjtés: időzítés, utolsó és következő időszak, kézi lekérés', src: 'img/32.webp', w: 1200, h: 750 },
         { type: 'warning', text: 'Egy lekérés a cikkek számától függően kb. 0,5–2 USD Claude-költséggel jár. Hetente kisebb tételekben, de gyakrabban.' },
