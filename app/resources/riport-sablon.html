@@ -296,6 +296,11 @@ const RAW = __DATA__;
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const col = { mehet: 'var(--go)', li: 'var(--li)', nemkell: 'var(--no)', nincs: 'var(--wait)' };
   const k = R.kpi, C = R.cikkek, HO = R.honapNev, ho3 = R.honapRov;
+  // Időszak: hónap vagy hét (tipus: 'honap' | 'het'). A régi, csak havi adatokból is működik (a mezők hiányában a hónapból számol).
+  const WEEK = R.tipus === 'het', cap = t => String(t).charAt(0).toUpperCase() + String(t).slice(1);
+  const NAPL = R.napok && R.napok.length ? R.napok : Array.from({ length: new Date(R.ev, R.ho, 0).getDate() }, (_, i) => ({ n: i + 1, wd: new Date(R.ev, R.ho - 1, i + 1).getDay(), rov: ho3 + ' ' + (i + 1) + '.' }));
+  const napTxt = n => (NAPL[n - 1] || {}).rov || (ho3 + ' ' + n + '.');
+  const CIM = R.cim || cap(HO), JELZO = R.jelzo || HO + 'i', ELOZO_BEN = R.elozoBen || R.elozo + 'ben', ELOZO_CIM = R.elozoCim || cap(R.elozo), AKT_CIM = R.aktCim || cap(HO);
   const cnt = d => C.filter(c => c.dontes === d).length;
   const src = {}; C.forEach(c => src[c.forras] = (src[c.forras] || 0) + 1);
   const srcs = Object.keys(src).sort((a, b) => src[b] - src[a]);
@@ -306,12 +311,13 @@ const RAW = __DATA__;
   const openBtn = c => !c.url ? '' : '<a class="open" href="' + c.url + '" target="_blank" rel="noopener noreferrer" aria-label="' + c.cim + ' megnyitása új lapon">Megnyitás<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a>';
 
   // Intró és összefoglaló
-  $('h1').innerHTML = HO.charAt(0).toUpperCase() + HO.slice(1) + ' egy percben';
+  $('h1').innerHTML = CIM + ' egy percben';
   document.title = 'AURIS Cikkfigyelő – ' + (RAW.ugyfel ? RAW.ugyfel + ', ' : '') + RAW.honap;
   $('logoSub').innerHTML = 'Cikkfigyelő – ' + (R.ugyfel || 'Xperion') + ', ' + R.honap;
-  $('intro').innerHTML = 'A figyelt források ' + HO + 'i cikkei, a döntések állása és ami most Önre vár.';
+  $('intro').innerHTML = 'A figyelt források ' + JELZO + ' cikkei, a döntések állása és ami most Önre vár.';
+  $('ribbon').setAttribute('aria-label', 'Idővonal: ' + (WEEK ? 'a hét' : 'a hónap') + ' napról napra');
   $('osszeg').innerHTML = R.osszegzes;
-  const delta = (a, b) => '<span class="d">' + (a - b >= 0 ? '+' : '−') + Math.abs(a - b) + ' az előző hónaphoz</span>';
+  const delta = (a, b) => '<span class="d">' + (a - b >= 0 ? '+' : '−') + Math.abs(a - b) + (WEEK ? ' az előző héthez' : ' az előző hónaphoz') + '</span>';
   $('kv').innerHTML = [
     ['Cikkek száma', k.cikk, delta(k.cikk, k.cikkElozo)],
     ['Legtöbb cikk', tops.join(', ') + ' <span style="white-space:nowrap">(' + (tops.length > 1 ? src[tops[0]] + '-' : '') + src[tops[0]] + ' db)</span>', ''],
@@ -325,8 +331,8 @@ const RAW = __DATA__;
 
   // Megoszlások: lépésszövegek az adatból
   $('n-ho').innerHTML = k.cikk + ' cikk';
-  $('t-ho').innerHTML = k.cikkElozo ? (k.cikk >= k.cikkElozo ? k.cikk - k.cikkElozo + ' cikkel több, mint ' + R.elozo + 'ben' : k.cikkElozo - k.cikk + ' cikkel kevesebb, mint ' + R.elozo + 'ben') : 'A hónap cikkei';
-  $('p-ho').innerHTML = R.elozo.charAt(0).toUpperCase() + R.elozo.slice(1) + 'ben ' + k.cikkElozo + ' cikk jelent meg a figyelt forrásokban.';
+  $('t-ho').innerHTML = k.cikkElozo ? (k.cikk >= k.cikkElozo ? k.cikk - k.cikkElozo + ' cikkel több, mint ' + ELOZO_BEN : k.cikkElozo - k.cikk + ' cikkel kevesebb, mint ' + ELOZO_BEN) : (WEEK ? 'A hét cikkei' : 'A hónap cikkei');
+  $('p-ho').innerHTML = cap(ELOZO_BEN) + ' ' + k.cikkElozo + ' cikk jelent meg a figyelt forrásokban.';
   $('n-d').innerHTML = nincs.length + ' vár';
   $('t-d').innerHTML = nincs.length ? nincs.length + ' cikkről még nincs döntés' : 'Minden cikkről született döntés';
   $('p-d').innerHTML = 'Mehet: ' + cnt('mehet') + ', LinkedIn-poszt: ' + cnt('li') + ', Nem kell: ' + cnt('nemkell') + '.';
@@ -347,7 +353,7 @@ const RAW = __DATA__;
   const labels = document.createElementNS(NS, 'g'); svg.appendChild(labels);
   function showTip(u, g) {
     const b = g.getBoundingClientRect(), p = $('chart').getBoundingClientRect();
-    tip.innerHTML = '<b>' + u.cim + '</b>' + u.forras + ', ' + ho3 + ' ' + u.nap + '.';
+    tip.innerHTML = '<b>' + u.cim + '</b>' + u.forras + ', ' + napTxt(u.nap);
     tip.style.left = Math.max(0, Math.min(b.left - p.left, p.width - 250)) + 'px'; tip.style.top = (b.top - p.top + b.height + 8) + 'px'; tip.classList.add('on');
   }
   function lab(x, y, t, bold) { const e = document.createElementNS(NS, 'text'); e.setAttribute('x', x); e.setAttribute('y', y); e.setAttribute('class', 'lbl' + (bold ? ' b' : '')); e.textContent = t; labels.appendChild(e); }
@@ -360,8 +366,8 @@ const RAW = __DATA__;
     const real = units.filter(u => !u.ghost), gh = units.filter(u => u.ghost);
     if (view === 'ho') {
       const y1 = H * 0.25, y2 = H * 0.55, per = mob ? 6 : 11;
-      lab(0, y1 - 14, R.elozo.charAt(0).toUpperCase() + R.elozo.slice(1) + ': ' + k.cikkElozo, true);
-      lab(0, y2 - 14, HO.charAt(0).toUpperCase() + HO.slice(1) + ': ' + k.cikk, true);
+      lab(0, y1 - 14, ELOZO_CIM + ': ' + k.cikkElozo, true);
+      lab(0, y2 - 14, AKT_CIM + ': ' + k.cikk, true);
       gh.forEach((u, i) => place(u, i * step, y1, 'var(--ghost)', 1));
       real.forEach((u, i) => place(u, (i % per) * step, y2 + Math.floor(i / per) * step, 'var(--text)', 1));
     } else gh.forEach(u => place(u, -S * 2, H * 0.25, 'var(--ghost)', 0));
@@ -392,7 +398,7 @@ const RAW = __DATA__;
 
   // Idővonal
   const track = $('track'), ribbon = $('ribbon'), stage = ribbon.querySelector('.stage');
-  const NAPOK = new Date(R.ev, R.ho, 0).getDate(), hetnap = ['v', 'h', 'k', 'sze', 'cs', 'p', 'szo'];
+  const NAPOK = NAPL.length, hetnap = ['v', 'h', 'k', 'sze', 'cs', 'p', 'szo'];
   let dw, D, cards = [], last = -1;
   function buildRibbon() {
     const W = innerWidth, H = stage.clientHeight, mob = W < 760;
@@ -402,14 +408,14 @@ const RAW = __DATA__;
     D = (NAPOK - 1) * dw + dw / 2; track.style.width = (nx + NAPOK * dw + W) + 'px'; ribbon.style.height = (D + H) + 'px';
     let h = '<div class="axis"></div>', het = 1;
     for (let d = 1; d <= NAPOK; d++) {
-      const wd = new Date(R.ev, R.ho - 1, d).getDay(); if (wd === 1 && d > 1) het++;
-      h += '<div class="day' + (wd === 0 || wd === 6 ? ' we' : '') + (wd === 1 ? ' mon' : '') + '" data-w="' + het + '. hét" style="left:' + (nx + (d - 1) * dw - dw / 2) + 'px">' + d + '<br><span style="font-size:11px">' + hetnap[wd] + '</span></div>';
+      const wd = NAPL[d - 1].wd; if (wd === 1 && d > 1) het++;
+      h += '<div class="day' + (wd === 0 || wd === 6 ? ' we' : '') + (wd === 1 ? ' mon' : '') + '" data-w="' + het + '. hét" style="left:' + (nx + (d - 1) * dw - dw / 2) + 'px">' + NAPL[d - 1].n + '<br><span style="font-size:11px">' + hetnap[wd] + '</span></div>';
     }
     C.forEach((c, i) => {
       const x = nx + (c.nap - 1) * dw, side = i % 2 ? 'down' : 'up';
       h += '<div class="dot" style="left:' + (x - 7) + 'px;--c:' + col[c.dontes] + '"></div>' +
         '<article class="card ' + side + '" data-nap="' + c.nap + '" data-x="' + x + '" data-side="' + side + '" style="left:' + (x - cw / 2) + 'px;--c:' + col[c.dontes] + '">' +
-        '<div class="meta"><span>' + c.forras + '</span><span>' + ho3 + ' ' + c.nap + '.</span></div>' +
+        '<div class="meta"><span>' + c.forras + '</span><span>' + napTxt(c.nap) + '</span></div>' +
         '<div class="t">' + c.cim + '</div><div class="muted">' + c.leiras + '</div>' +
         '<div class="cfoot"><div class="chip"><i style="background:var(--c)"></i>' + R.dontesNev[c.dontes] + (c.javaslat === 'eros' ? ' (erősen javasolt)' : '') + '</div>' + openBtn(c) + '</div></article>';
     });
@@ -470,23 +476,23 @@ const RAW = __DATA__;
     const top = ribbon.getBoundingClientRect().top, p = Math.max(0, Math.min(1, -top / (ribbon.offsetHeight - stage.clientHeight)));
     const x = p * D; track.style.transform = 'translate3d(' + (-x) + 'px,0,0)';
     const day = Math.min(NAPOK, Math.floor((x + dw / 2) / dw) + 1); if (day === last) return; last = day;
-    $('dateTxt').innerHTML = ho3 + ' ' + day + '.';
+    $('dateTxt').innerHTML = napTxt(day);
     let n = 0; cards.forEach(c => { const s = +c.dataset.nap <= day; c.classList.toggle('seen', s); if (s) n++; });
     track.querySelectorAll('.lnk').forEach(k => k.classList.toggle('seen', +k.dataset.nap <= day));
-    $('tally').innerHTML = '<b>' + n + ' cikk</b>eddig a hónapban';
+    $('tally').innerHTML = '<b>' + n + ' cikk</b>' + (WEEK ? 'eddig a héten' : 'eddig a hónapban');
   }
 
   // Ami most vár
   $('most-lead').innerHTML = nincs.length + ' cikk vár döntésre, és ' + R.posztok.filter(p => p.allapot === 'Jóváhagyásra vár').length + ' LinkedIn-poszt jóváhagyásra.';
-  const todo = nincs.map(c => '<div class="row"><span class="src">' + c.forras + '<br>' + ho3 + ' ' + c.nap + '.</span><div><div class="t">' + c.cim + '</div><div class="ds">' + c.leiras + '</div>' + openBtn(c) + '</div><span class="tag" style="--c:' + (c.javaslat === 'eros' ? 'var(--go)' : 'var(--no)') + '">' + ({ eros: 'Erősen javasolt', jav: 'Javasolt', nem: 'Nem javasolt' }[c.javaslat] || 'Javasolt') + '</span></div>')
+  const todo = nincs.map(c => '<div class="row"><span class="src">' + c.forras + '<br>' + napTxt(c.nap) + '</span><div><div class="t">' + c.cim + '</div><div class="ds">' + c.leiras + '</div>' + openBtn(c) + '</div><span class="tag" style="--c:' + (c.javaslat === 'eros' ? 'var(--go)' : 'var(--no)') + '">' + ({ eros: 'Erősen javasolt', jav: 'Javasolt', nem: 'Nem javasolt' }[c.javaslat] || 'Javasolt') + '</span></div>')
     .concat(R.posztok.filter(p => p.allapot === 'Jóváhagyásra vár').map(p => '<div class="row"><span class="src">' + p.kod + '</span><div><div class="t">' + p.cim + '</div><div class="ds">LinkedIn-poszt</div></div><span class="tag" style="--c:var(--wait)">Jóváhagyásra vár</span></div>'));
-  $('todo').innerHTML = todo.length ? todo.join('') : '<div class="row"><span class="src"></span><div class="t">Ebben a hónapban nincs teendő: minden cikkről született döntés.</div><span></span></div>';
+  $('todo').innerHTML = todo.length ? todo.join('') : '<div class="row"><span class="src"></span><div class="t">' + (WEEK ? 'Ezen a héten' : 'Ebben a hónapban') + ' nincs teendő: minden cikkről született döntés.</div><span></span></div>';
   $('nextSteps').innerHTML = ['Nyissa meg a <b>Havi cikkek</b> oldalt.', 'Minden cikknél válasszon: <b>Mehet</b>, <b>LinkedIn-poszt</b> vagy <b>Nem kell</b>.', 'A Mehet cikkeket a következő óránkénti futás feltölti, magyarul és angolul.', 'A posztot a <b>LinkedIn-posztok</b> oldalon hagyhatja jóvá.'].map(t => '<li>' + t + '</li>').join('');
   if (R.appUrl) { $('ctaBtn').href = R.appUrl; $('ctaBtn').target = '_blank'; $('ctaBtn').rel = 'noopener'; } else $('ctaBtn').onclick = e => { e.preventDefault(); const t = $('toast'); t.textContent = 'Az éles riportban ez a gomb az app Havi cikkek oldalát nyitja meg.'; t.classList.add('on'); setTimeout(() => t.classList.remove('on'), 3200); };
   const say = m => { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(say.t); say.t = setTimeout(() => t.classList.remove('on'), 3200); };
   document.querySelectorAll('[data-share]').forEach(b => b.addEventListener('click', async () => {
     const url = location.href, title = document.title;
-    if (navigator.share) { try { await navigator.share({ title, text: 'Havi riport: ' + (RAW.ugyfel || '') + ', ' + RAW.honap, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+    if (navigator.share) { try { await navigator.share({ title, text: (WEEK ? 'Heti' : 'Havi') + ' riport: ' + (RAW.ugyfel || '') + ', ' + RAW.honap, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
     try { await navigator.clipboard.writeText(url); say('A riport linkje a vágólapra került. Bárkinek továbbküldheti.'); }
     catch (e) { window.prompt('Másolja ki a riport linkjét:', url); }
   }));

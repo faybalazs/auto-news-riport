@@ -156,4 +156,28 @@ final class MonthReportTest extends DbTestCase
         $this->expectException(\InvalidArgumentException::class);
         $this->links->send($this->as($this->op), '2610', 'nem-cim', '', '');
     }
+
+    public function testWeeklyReportData(): void
+    {
+        $now = Database::now();
+        foreach ([['2026-11-23', 'Hétfői cikk', 'mehet'], ['2026-11-29', 'Vasárnapi cikk', ''], ['2026-11-25', 'Szerdai cikk', 'linkedin']] as $i => [$date, $t, $dec]) {
+            $u = 'https://w.test/' . $i;
+            $this->db->insert('articles', ['client_id' => $this->x, 'month' => '26W48', 'source_name' => 'Vemco', 'published_on' => $date, 'title' => $t, 'url' => $u, 'url_hash' => Url::hash($u),
+                'recommendation' => 'Javasolt', 'decision' => $dec, 'created_at' => $now, 'updated_at' => $now]);
+        }
+        $u = 'https://w.test/prev';
+        $this->db->insert('articles', ['client_id' => $this->x, 'month' => '26W47', 'source_name' => 'Qmatic', 'published_on' => '2026-11-18', 'title' => 'Előző heti', 'url' => $u, 'url_hash' => Url::hash($u),
+            'recommendation' => 'Erősen javasolt', 'decision' => '', 'created_at' => $now, 'updated_at' => $now]);
+        $d = (new MonthReport($this->db, 'https://app.test/'))->build($this->x, '26W48');
+        self::assertSame(['het', 'A 48. hét', '48. heti', 'az előző héten', 'Előző hét'], [$d['tipus'], $d['cim'], $d['jelzo'], $d['elozoBen'], $d['elozoCim']]);
+        self::assertSame('2026. 48. hét (nov. 23. – 29.)', $d['honap']);
+        self::assertCount(7, $d['napok']);
+        self::assertSame(['n' => 23, 'wd' => 1, 'rov' => 'nov. 23.'], $d['napok'][0]);
+        self::assertSame(['n' => 29, 'wd' => 0, 'rov' => 'nov. 29.'], $d['napok'][6]);
+        self::assertSame([1, 3, 7], array_column($d['cikkek'], 'nap'), 'a nap a hét hányadik napja');
+        self::assertSame(['cikk' => 3, 'cikkElozo' => 1, 'eros' => 0, 'erosElozo' => 1, 'mehet' => 1, 'mehetElozo' => 0, 'li' => 1, 'liElozo' => 0], $d['kpi']);
+        $m = (new MonthReport($this->db, ''))->build($this->x, '2610');
+        self::assertSame(['honap', 'Október', 'októberi', 'szeptemberben'], [$m['tipus'], $m['cim'], $m['jelzo'], $m['elozoBen']]);
+        self::assertCount(31, $m['napok']);
+    }
 }

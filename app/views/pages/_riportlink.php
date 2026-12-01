@@ -9,7 +9,7 @@ $canManage = $access->can('decide');
 ?>
 <section class="panel report-link" aria-labelledby="h-rlink" id="rptCard">
   <div class="panel-head">
-    <div><span class="kicker">HAVI RIPORT · TITKOS LINK</span><h2 id="h-rlink"><?= $e($monthLabel) ?> interaktív riportja külön összefoglaló oldalon</h2><p>Belépés nélkül nyílik, mindig a friss adatokat mutatja; aki megkapja, megnézheti.</p></div>
+    <div><span class="kicker"><?= \Xperion\Monthly\Period::isWeek($month) ? 'HETI' : 'HAVI' ?> RIPORT · TITKOS LINK</span><h2 id="h-rlink"><?= $e($monthLabel) ?> interaktív riportja külön összefoglaló oldalon</h2><p>Belépés nélkül nyílik, mindig a friss adatokat mutatja; aki megkapja, megnézheti.</p></div>
     <span class="icon-tile violet" aria-hidden="true"><?= $ic('chart', 'icon') ?></span>
   </div>
   <div class="report-body">

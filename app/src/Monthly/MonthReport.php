@@ -26,12 +26,13 @@ final class MonthReport
     /** @return array<string,mixed> */
     public function build(int $clientId, string $month): array
     {
-        [$from, $to] = CollectService::monthRange($month);
+        [$from, $to] = Period::range($month);
         $first = new \DateTimeImmutable($from);
-        $prevKey = $first->modify('-1 month')->format('ym');
+        $prevKey = Period::previous($month);
+        $week = Period::isWeek($month);
         $client = (string) $this->db->value('SELECT name FROM clients WHERE id = ?', [$clientId]);
         $ho = (int) $first->format('n');
-        $days = (int) (new \DateTimeImmutable($to))->format('j');
+        $days = (int) (new \DateTimeImmutable($from))->diff(new \DateTimeImmutable($to))->days + 1;
 
         $articles = $this->articles($clientId, $month);
         $prev = $this->articles($clientId, $prevKey);
@@ -54,7 +55,15 @@ final class MonthReport
 
         return [
             'ugyfel' => $client,
-            'honap' => $first->format('Y') . '. ' . self::MONTHS[$ho - 1],
+            'honap' => Period::label($month),
+            'tipus' => $week ? 'het' : 'honap',
+            // a sablon feliratai: cím („Október” / „A 44. hét”), jelző, előző időszak
+            'cim' => $week ? 'A ' . (int) substr($month, 3, 2) . '. hét' : mb_convert_case(self::MONTHS[$ho - 1], MB_CASE_TITLE),
+            'jelzo' => $week ? (int) substr($month, 3, 2) . '. heti' : self::MONTHS[$ho - 1] . 'i',
+            'aktCim' => $week ? (int) substr($month, 3, 2) . '. hét' : mb_convert_case(self::MONTHS[$ho - 1], MB_CASE_TITLE),
+            'elozoBen' => $week ? 'az előző héten' : self::MONTHS[(int) $first->modify('-1 month')->format('n') - 1] . 'ben',
+            'elozoCim' => $week ? 'Előző hét' : mb_convert_case(self::MONTHS[(int) $first->modify('-1 month')->format('n') - 1], MB_CASE_TITLE),
+            'napok' => self::days($from, $days),
             'honapNev' => self::MONTHS[$ho - 1],
             'honapRov' => self::MONTHS_SHORT[$ho - 1],
             'ev' => (int) $first->format('Y'),
@@ -63,7 +72,7 @@ final class MonthReport
             'appUrl' => $this->baseUrl !== '' ? $this->baseUrl . 'index.php?p=cikkek&honap=' . $month : '',
             'foTema' => trim((string) ($report['topic'] ?? '')),
             'osszegzes' => trim((string) ($report['details'] ?? '')) !== '' ? trim((string) $report['details'])
-                : ($articles ? 'A vezetői összefoglaló ehhez a hónaphoz még nem készült el.' : 'Ebben a hónapban a figyelt forrásokon nem jelent meg cikk.'),
+                : ($articles ? 'A vezetői összefoglaló ehhez az időszakhoz még nem készült el.' : ($week ? 'Ezen a héten' : 'Ebben a hónapban') . ' a figyelt forrásokon nem jelent meg cikk.'),
             'kpi' => [
                 'cikk' => count($articles), 'cikkElozo' => count($prev),
                 'eros' => $count($articles, $isStrong), 'erosElozo' => $count($prev, $isStrong),
@@ -104,7 +113,18 @@ final class MonthReport
         if ($d < $from) {
             return 1;
         }
-        return $d > $to ? $days : max(1, min($days, (int) substr($d, 8, 2)));
+        return $d > $to ? $days : max(1, min($days, (int) (new \DateTimeImmutable($from))->diff(new \DateTimeImmutable($d))->days + 1));
+    }
+
+    /** Az időszak napjai az idővonalhoz: a hónap napja, a hét napja (0 = vasárnap, mint a JS-ben) és rövid felirat. @return list<array{n:int, wd:int, rov:string}> */
+    private static function days(string $from, int $days): array
+    {
+        $out = [];
+        $d = new \DateTimeImmutable($from);
+        for ($i = 0; $i < $days; $i++, $d = $d->modify('+1 day')) {
+            $out[] = ['n' => (int) $d->format('j'), 'wd' => (int) $d->format('w'), 'rov' => self::MONTHS_SHORT[(int) $d->format('n') - 1] . ' ' . (int) $d->format('j') . '.'];
+        }
+        return $out;
     }
 
     /** A tényből kiemelt szám (pl. „38%”), ha van benne százalék; különben üres. */
