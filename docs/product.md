@@ -1,5 +1,7 @@
 # Követelmények: Xperion sajtófigyelés és LinkedIn-automatizálás (PHP)
 
+> **Módosítás, 2026-11-02 (felhasználói döntés):** a rendszer **saját felülettel és adatbázissal** készül, a Google Sheet helyett. Az ügyfél és a munkatársai az alkalmazásban dolgoznak (döntések, jóváhagyás, ötletek, szabályok). Ahol ez a dokumentum Sheetet, munkalapot vagy oszlopot említ (4. pont, 6. pont), ott az alkalmazás megfelelő oldala és adattáblája értendő; a mezők és az állapotok változatlanok. A felület mintája: [terv/ugyfelfelulet-prototipus.html](terv/ugyfelfelulet-prototipus.html). Új elemek: több ügyfél, felhasználókezelés szerepkörökkel, „Nem kell” döntés, „Új források” elnevezés. A Sheetből egyszeri adatátvétel lesz. A részletes, frissített fejlesztési terv a [roadmap.md](roadmap.md)-ben van.
+
 Jóváhagyott specifikáció. A munkaszabályok az [AGENTS.md](../AGENTS.md)-ben, az aktuális állapot a [project-state.md](project-state.md)-ben van.
 
 ## 1. Cél
@@ -15,7 +17,7 @@ Havonta automatikusan lefusson az Xperion (xperion.hu) sajtófigyelése, az ügy
 - **Futtatás:** PHP-alkalmazás a felhasználó saját szerverén (sunserver.hu), időzítve (cron a tárhely-vezérlőpultból).
 - **Adatforrás és vezérlőpult:** a meglévő Google Sheet. Az ügyfél közvetlenül a megosztott táblában dolgozik.
 - **Feltöltés:** a „Mehet” jelölésű cikkek **azonnal élesben** kerülnek fel (nem piszkozatként).
-- **E-mail az ügyfélnek:** soha nem piszkozat. A havi levél csak akkor megy ki, ha a felhasználó külön jóváhagyja (lásd 6.4). Jóváhagyás után a rendszer közvetlenül elküldi.
+- **E-mail az ügyfélnek:** soha nem piszkozat. A havi levél csak akkor megy ki, ha a felhasználó külön jóváhagyja (lásd 6.4). Jóváhagyás után a rendszer közvetlenül elküldi. **Módosítás, 2026-12-01 (felhasználói döntés):** ügyfelenként bekapcsolható az automatikus küldés (Ügyfelek → Havi e-mail); bekapcsolva a levél a gyűjtés után jóváhagyás nélkül kimegy, és az üzemeltető másolatot kap. Alapállapotban ki van kapcsolva.
 - **LinkedIn-közzététel:** nem automatikus. A posztot Emi (az Xperion munkatársa) másolja ki a felületről, és a LinkedIn saját ütemezőjével időzíti.
 
 ## 3. Szereplők
@@ -110,6 +112,7 @@ PHP-alkalmazás, moduláris felépítéssel, hogy később a tervezett többolda
 5. Claude API: minden cikkhez Desc (magyarul, 1–2 mondat), Javaslat és Indoklás. Mintaként kapja a Kulcsszavakat és az eddigi ügyféldöntéseket (Mehet, LinkedIn poszt, Feltöltve).
 6. Létrehozza az új `YYMM` lapot a 2609-es szerkezettel, formázással és legördülőkkel (4.1, 4.2).
 7. Claude API: vezetői összefoglaló (2–3. sor).
+8. **Módosítás, 2026-12-01:** a levél az ügyfél levélsablonjából készül (helyőrzőkkel), az AI-rész a vezetői összefoglalóból; külön Claude-hívás nincs (decisions 2026-12-01). Az eredeti leírás:
 8. Claude API: az ügyfélnek szóló havi e-mail szövege, a mentett stílus szerint:
    - a csapat nevében (többes szám), tárgyilagos, lényegre törő
    - rövid bevezető + a lap linkje

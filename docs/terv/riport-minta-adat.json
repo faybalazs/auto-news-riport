@@ -1,0 +1,152 @@
+{
+  "ugyfel": "Xperion",
+  "honap": "2026. október",
+  "honapNev": "október",
+  "honapRov": "okt.",
+  "ev": 2026,
+  "ho": 10,
+  "elozo": "szeptember",
+  "appUrl": "",
+  "foTema": "várakozásmérés, önkiszolgálás",
+  "osszegzes": "Októberben a várakozás mérése és az önkiszolgálás volt a fő téma; a cikkek többsége a kiszolgálás gyorsításának mérhető hasznáról szólt.",
+  "kpi": {
+    "cikk": 11,
+    "cikkElozo": 3,
+    "eros": 4,
+    "erosElozo": 1,
+    "mehet": 3,
+    "mehetElozo": 1,
+    "li": 3,
+    "liElozo": 1
+  },
+  "cikkek": [
+    {
+      "nap": 2,
+      "forras": "Vemco",
+      "cim": "How a bank cut wait times",
+      "leiras": "Esettanulmány: 38%-kal kevesebb várakozás egy bankfiókban.",
+      "javaslat": "eros",
+      "dontes": "nincs",
+      "url": "https://www.vemco.com"
+    },
+    {
+      "nap": 3,
+      "forras": "Qmatic",
+      "cim": "Q-Store adds AI service quality analytics",
+      "leiras": "Új, AI-alapú kiszolgálásminőség-elemző szolgáltatás a Qmatic kínálatában.",
+      "javaslat": "eros",
+      "dontes": "mehet",
+      "url": "https://www.qmatic.com"
+    },
+    {
+      "nap": 5,
+      "forras": "invidis",
+      "cim": "Retail chains link DOOH screens to queuing",
+      "leiras": "Nagy láncok a kijelzőket a sorkezeléssel kötik össze.",
+      "javaslat": "jav",
+      "dontes": "li",
+      "url": "https://www.invidis.de"
+    },
+    {
+      "nap": 6,
+      "forras": "Vemco Group",
+      "cim": "Footfall data and staff scheduling",
+      "leiras": "A műszakbeosztás igazítása a mért látogatószámhoz.",
+      "javaslat": "eros",
+      "dontes": "nincs",
+      "url": "https://www.vemcogroup.com"
+    },
+    {
+      "nap": 9,
+      "forras": "CX Today",
+      "cim": "AI in the queue: what customers expect",
+      "leiras": "Felmérés az AI-alapú kiszolgálás elfogadottságáról.",
+      "javaslat": "jav",
+      "dontes": "nincs",
+      "url": "https://www.cxtoday.com"
+    },
+    {
+      "nap": 13,
+      "forras": "Deloitte",
+      "cim": "2026 holiday retail survey",
+      "leiras": "A vásárlók 38%-a online kezd, de a boltban fejezi be a vásárlást.",
+      "javaslat": "jav",
+      "dontes": "li",
+      "url": "https://www.deloitte.com"
+    },
+    {
+      "nap": 15,
+      "forras": "Acrelec",
+      "cim": "Self-order kiosks reach the drive-thru",
+      "leiras": "Önkiszolgáló rendelés az autós kiszolgálásban is.",
+      "javaslat": "jav",
+      "dontes": "mehet",
+      "url": "https://www.acrelec.com"
+    },
+    {
+      "nap": 20,
+      "forras": "IDC",
+      "cim": "Display market outlook 2027",
+      "leiras": "Általános kijelzőpiaci előrejelzés, kevés kapcsolódással.",
+      "javaslat": "jav",
+      "dontes": "nemkell",
+      "url": "https://www.idc.com"
+    },
+    {
+      "nap": 22,
+      "forras": "Qmatic",
+      "cim": "Virtual queuing in outpatient care",
+      "leiras": "Virtuális sorban állás a járóbeteg-ellátásban.",
+      "javaslat": "jav",
+      "dontes": "mehet",
+      "url": "https://www.qmatic.com"
+    },
+    {
+      "nap": 24,
+      "forras": "Vemco",
+      "cim": "People counting in shopping malls",
+      "leiras": "Látogatószámlálás bevásárlóközpontokban, bérlői riportokkal.",
+      "javaslat": "jav",
+      "dontes": "li",
+      "url": "https://www.vemco.com"
+    },
+    {
+      "nap": 28,
+      "forras": "Vemco Group",
+      "cim": "Heatmaps: reading the store floor",
+      "leiras": "Hőtérképek a bolti alaprajz és a termékelhelyezés javítására.",
+      "javaslat": "eros",
+      "dontes": "nincs",
+      "url": "https://www.vemcogroup.com"
+    }
+  ],
+  "ujdonsag": [
+    "A Qmatic új, AI-alapú kiszolgálásminőség-elemző szolgáltatást vett fel a Q-Store kínálatába.",
+    "Az invidis szerint több nagy lánc a kijelzőket a sorkezeléssel köti össze."
+  ],
+  "tenyek": [
+    [
+      "38%",
+      "a vásárlók ennyien kezdik online a vásárlást, és fejezik be a boltban (Deloitte)."
+    ],
+    [
+      "−38%",
+      "ennyivel csökkent a mért várakozás egy bankfiókban a sorkezelő bevezetése után (Vemco)."
+    ]
+  ],
+  "trend": [
+    "A látogatószámlálás adatait egyre több helyen a műszakbeosztáshoz is felhasználják."
+  ],
+  "posztok": [
+    {
+      "kod": "LI-2610-01",
+      "cim": "Havi szakmai válogatás – október",
+      "allapot": "Jóváhagyásra vár"
+    },
+    {
+      "kod": "LI-2610-02",
+      "cim": "Digitális kijelzők a sorkezelésben",
+      "allapot": "Jóváhagyva"
+    }
+  ]
+}
